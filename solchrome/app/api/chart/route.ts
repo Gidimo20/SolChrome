@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     const url = new URL((key ? 'https://pro-api.coingecko.com' : 'https://api.coingecko.com') + '/api/v3/coins/solana/market_chart');
     url.searchParams.set('vs_currency', 'usd');
     url.searchParams.set('days', '1');
-    url.searchParams.set('interval', 'hourly');
+    if (key) url.searchParams.set('interval', 'hourly');
     const headers: Record<string, string> = { accept: 'application/json' };
     if (key) headers['x-cg-pro-api-key'] = key;
     const response = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(10000) });
