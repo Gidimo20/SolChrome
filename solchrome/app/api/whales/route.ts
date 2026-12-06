@@ -23,7 +23,8 @@ export async function GET() {
 
   let solUsd = 0;
   try { solUsd = (await getSolPrice()).price; } catch { /* show SOL quantities without USD estimates */ }
-  const minimumUsd = Math.max(0, Number(process.env.WHALE_MIN_USD || 10000));
+  const configuredThreshold = Number(process.env.WHALE_MIN_USD || 10000);
+  const minimumUsd = Number.isFinite(configuredThreshold) ? Math.max(0, configuredThreshold) : 10000;
 
   const results = await Promise.all(wallets.map(async (wallet) => {
     try {
