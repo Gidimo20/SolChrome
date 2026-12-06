@@ -42,7 +42,7 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - The browser refreshes the reference price every 15 seconds.
 
 ### DEX comparison and spread scanner
-- `GET /api/markets?mint=...` queries DexScreener's Solana pair index.
+- `GET /api/markets?mint=...` uses Birdeye Markets when BIRDEYE_API_KEY is configured and falls back to DexScreener's Solana pair index.
 - It selects the highest-liquidity pool per DEX and shows price, liquidity and 24-hour volume.
 - A spread is shown only when at least two distinct DEX venues pass the liquidity and volume filters.
 - **Important:** this is an indicative indexed spot-price spread, not an executable arbitrage quote or guaranteed net profit. It does not deduct pool fees, price impact, slippage, priority fees, transaction costs or transfer/withdrawal restrictions. Always re-quote the exact size on both venues before trading.
