@@ -1,1 +1,1 @@
-// TODO: Implement the DEX comparison component.
+export { default } from './MarketScanner';
