@@ -10,7 +10,7 @@ SolChrome is a Solana market-intelligence web application for traders who want a
 
 | Module | Purpose | Integration |
 |---|---|---|
-| **G — DEX Comparison** | Compare the highest-liquidity pool price across Solana DEX venues | DexScreener pair index |
+| **G — DEX Comparison** | Compare the highest-liquidity pool price across Solana DEX venues | Birdeye Markets with DexScreener fallback |
 | **M — Arbitrage Scanner** | Highlight indicative buy-low / sell-high spot spreads | Derived from indexed pool prices |
 | **J — Whale Alerts** | Surface large SOL transfers from configured wallets | Helius Enhanced Transactions |
 | **Swap** | Request a route, connect a wallet, sign and execute a swap | Jupiter Swap API V2 |
