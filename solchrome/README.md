@@ -50,8 +50,8 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 
 ### Whale alerts
 - `GET /api/whales` reads recent Helius Enhanced Transactions for the addresses in `HELIUS_WHALE_WALLETS`.
-- Large SOL transfers are filtered using `WHALE_MIN_USD` and an available SOL/USD reference price.
-- Transfers are not automatically classified as token buys or sells. A large transfer can be a wallet movement, liquidity action, exchange deposit or another activity.
+- Large SOL transfers are valued using the SOL/USD reference price. Token transfers are also valued with Birdeye token prices when `BIRDEYE_API_KEY` is configured.
+- Helius swap classifications may be labelled as possible token buys or sells when parsed transfer directions support that inference. It is not proof of trade motive; transfers can also be wallet movements, liquidity actions or exchange deposits.
 
 ### RugCheck
 - `GET /api/rugcheck?mint=...` validates a Solana public key and retrieves the token report.
@@ -70,6 +70,8 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 
 ## API routes
 - `GET /api/price`
+- `GET /api/chart?mint=...`
+- `GET /api/health`
 - `GET /api/markets?mint=...`
 - `GET /api/jupiter?inputMint=...&outputMint=...&amount=...[&taker=...]`
 - `POST /api/jupiter/execute`
