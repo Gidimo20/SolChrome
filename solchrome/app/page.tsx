@@ -7,8 +7,8 @@ import RiskReport from '@/components/RiskReport';
 import SolChart from '@/components/SolChart';
 
 type InjectedSolanaWallet = { publicKey?: { toString(): string }; connect: () => Promise<{ publicKey: { toString(): string } }>; disconnect?: () => Promise<void> | void; signTransaction: (transaction: VersionedTransaction) => Promise<VersionedTransaction> };
-declare global { interface Window { phantom?: { solana?: InjectedSolanaWallet }; solana?: InjectedSolanaWallet } }
-function injectedWallet() { return typeof window === 'undefined' ? null : (window.phantom?.solana || window.solana || null); }
+declare global { interface Window { phantom?: { solana?: InjectedSolanaWallet }; solana?: InjectedSolanaWallet; solflare?: InjectedSolanaWallet; backpack?: { solana?: InjectedSolanaWallet } } }
+function injectedWallet() { return typeof window === 'undefined' ? null : (window.phantom?.solana || window.solflare || window.backpack?.solana || window.solana || null); }
 function bytesToBase64(bytes: Uint8Array) { let binary = ''; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(binary); }
 
 type PriceResponse = { price?: number; source?: string; error?: string };
