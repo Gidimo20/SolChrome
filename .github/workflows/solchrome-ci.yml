@@ -1,0 +1,31 @@
+name: SolChrome CI
+
+on:
+  push:
+    paths:
+      - 'solchrome/**'
+      - '.github/workflows/solchrome-ci.yml'
+  pull_request:
+    paths:
+      - 'solchrome/**'
+      - '.github/workflows/solchrome-ci.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: solchrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: solchrome/package-lock.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
