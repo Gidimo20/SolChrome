@@ -1,5 +1,5 @@
 const base = () => process.env.COINGECKO_PRO_API_KEY ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
-const headers = () => process.env.COINGECKO_PRO_API_KEY ? { 'x-cg-pro-api-key': process.env.COINGECKO_PRO_API_KEY } : {};
+const headers = (): Record<string, string> => { const key = process.env.COINGECKO_PRO_API_KEY; return key ? { 'x-cg-pro-api-key': key } : {}; };
 
 export async function getCoinGeckoSolPrice(): Promise<number> {
   const url = new URL(base() + '/simple/price');
