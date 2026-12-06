@@ -5,6 +5,7 @@ import { VersionedTransaction } from '@solana/web3.js';
 import MarketScanner from '@/components/MarketScanner';
 import RiskReport from '@/components/RiskReport';
 import SolChart from '@/components/SolChart';
+import ApiStatus from '@/components/ApiStatus';
 
 type InjectedSolanaWallet = { publicKey?: { toString(): string }; connect: () => Promise<{ publicKey: { toString(): string } }>; disconnect?: () => Promise<void> | void; signTransaction: (transaction: VersionedTransaction) => Promise<VersionedTransaction> };
 declare global { interface Window { phantom?: { solana?: InjectedSolanaWallet }; solana?: InjectedSolanaWallet; solflare?: InjectedSolanaWallet; backpack?: { solana?: InjectedSolanaWallet } } }
@@ -204,6 +205,7 @@ export default function Home() {
             <p className="fine-print">Jupiter executes only after wallet approval. Review the token pair, amount and output in your wallet before signing. Requires JUPITER_API_KEY for execution.</p>
           </article>
         </section>
+        <ApiStatus />
         <footer><span>◎ SOLCHROME</span><span>Find Arbitrage. Follow Whales. Trade Smarter.</span><span>Early access · Solana Mainnet</span></footer>
       </div>
     </section>
