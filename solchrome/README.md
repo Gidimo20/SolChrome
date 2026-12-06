@@ -2,50 +2,57 @@
 
 **Find Arbitrage. Follow Whales. Trade Smarter.**
 
-SolChrome is an early-stage Solana market-intelligence dashboard for comparing market data, reviewing potential spreads, monitoring configured wallets, checking token risk and previewing Jupiter swap quotes.
+SolChrome is a Solana market-intelligence workspace for traders. The product is designed around three connected modules: exchange comparison (G), arbitrage research (M), and large-wallet monitoring (J), with token-risk lookup and swap routing alongside them.
 
 ## Stack
-- Next.js App Router, React, TypeScript
+- Next.js App Router, React and TypeScript
 - Tailwind CSS
-- Birdeye price API with CoinGecko fallback
-- Helius wallet transaction history
-- Jupiter quote API
-- RugCheck token report API
+- Birdeye SOL pricing with CoinGecko Pro fallback
+- Helius Enhanced Transactions for configured wallet history
+- Jupiter Swap API V2 for quote-only routing
+- RugCheck token risk reports
 
-## Local setup
-1. Enter the app directory: `cd solchrome`
-2. Install dependencies: `npm install`
-3. Copy `.env.example` to `.env.local` and add your API keys.
-4. Start the development server: `npm run dev`
+## Run locally
+From the repository root:
 
-## Environment
-- `BIRDEYE_API_KEY`: Birdeye price endpoint
-- `COINGECKO_PRO_API_KEY`: CoinGecko Pro backup and trending feed
-- `HELIUS_API_KEY`: Helius wallet transaction history
-- `HELIUS_WHALE_WALLETS`: comma-separated wallet addresses to monitor
+```bash
+cd solchrome
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-Keep real keys in `.env.local`. Never commit that file.
+Open http://localhost:3000.
 
-## Current MVP scope
-- SOL/USD price polling with provider fallback
-- RugCheck token report lookup
-- Jupiter quote preview for SOL to USDC
-- Helius transaction history for explicitly configured wallets
-- Dashboard layout with modules for DEX comparison and arbitrage
+## Environment variables
+- `BIRDEYE_API_KEY`: Birdeye SOL price data.
+- `COINGECKO_PRO_API_KEY`: CoinGecko Pro fallback and trending markets.
+- `HELIUS_API_KEY`: Helius wallet transaction history.
+- `HELIUS_WHALE_WALLETS`: up to 10 comma-separated wallet addresses to monitor.
+- `WHALE_MIN_USD`: minimum estimated gross SOL transfer value for an alert (default 10,000 USD).
+- `JUPITER_API_KEY`: optional Jupiter Swap API V2 key for higher production rate limits; quote-only access is available without a key but is rate-limited.
 
-## Important limitations
-- The DEX table currently displays a market reference price, not independent executable quotes from Raydium, Orca and Jupiter.
-- The arbitrage scanner is intentionally marked as pending. A reliable spread calculation needs fresh venue-specific buy and sell quotes, pool fees, slippage, transaction costs and liquidity checks. A price difference alone is not guaranteed profit.
-- Whale monitoring currently reports transactions from configured wallets. It does not infer a buy/sell direction or USD whale size from every transaction.
-- Jupiter integration currently requests a quote only. Wallet connection, transaction signing and submission are not enabled.
-- RugCheck results are risk signals, not a guarantee of safety.
-- The UI's wallet button is a placeholder until wallet-adapter integration is added.
+Keep secrets in `.env.local`. Never commit real API keys.
 
 ## API routes
-- `GET /api/price`
-- `GET /api/jupiter?inputMint=...&outputMint=...&amount=...` (raw token units)
-- `GET /api/rugcheck?mint=...`
-- `GET /api/whales`
-- `GET /api/trending`
+- `GET /api/price`: SOL/USD with Birdeye and CoinGecko fallback.
+- `GET /api/jupiter?inputMint=...&outputMint=...&amount=...`: Jupiter Swap V2 quote. Amount is in the input token's smallest units. No wallet/taker is passed, so no transaction is built or sent.
+- `GET /api/rugcheck?mint=...`: RugCheck token report.
+- `GET /api/whales`: large SOL transfers from explicitly configured wallets.
+- `GET /api/trending`: CoinGecko trending results.
 
-This is an experimental software project, not financial advice or a promise of trading profits.
+## Product status and accuracy
+- The SOL card is an aggregated market reference price. It is **not** a Raydium, Orca or Jupiter venue quote.
+- The arbitrage scanner is not yet enabled. A defensible opportunity requires comparable buy and sell quotes for the same token size, route fees, slippage, liquidity, priority fees and transaction costs. The UI intentionally does not fabricate spreads.
+- Jupiter is currently quote-preview only. Wallet connection, signing and transaction execution are not enabled.
+- Helius alerts are based on gross SOL transfer value for configured wallets. They do not label a transfer as a buy or sell; a transfer alone does not establish trading intent.
+- RugCheck reports risk indicators, not a guarantee of safety.
+- Birdeye and CoinGecko values are provider-reported market data and can differ from executable pool prices.
+
+## Security
+- API keys are read only on the server.
+- User-supplied mint addresses are validated as Solana public keys before proxying.
+- External requests use bounded timeouts.
+- `.env.local` is ignored by Git.
+
+SolChrome is experimental software, not financial advice and not a promise of trading profits.
