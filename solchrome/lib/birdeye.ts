@@ -19,11 +19,12 @@ export async function getSolPrice(): Promise<{ price: number; source: string }> 
     } catch { /* fall through to CoinGecko */ }
   }
 
-  const url = new URL('https://pro-api.coingecko.com/api/v3/simple/price');
+  const backupKey = process.env.COINGECKO_PRO_API_KEY;
+  const url = new URL(backupKey ? 'https://pro-api.coingecko.com/api/v3/simple/price' : 'https://api.coingecko.com/api/v3/simple/price');
   url.searchParams.set('ids', 'solana');
   url.searchParams.set('vs_currencies', 'usd');
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (process.env.COINGECKO_PRO_API_KEY) headers['x-cg-pro-api-key'] = process.env.COINGECKO_PRO_API_KEY;
+  if (backupKey) headers['x-cg-pro-api-key'] = backupKey;
   const response = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('Birdeye and CoinGecko price feeds are unavailable. Check API credentials and provider status.');
   const json = await response.json();
