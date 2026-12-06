@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { VersionedTransaction } from '@solana/web3.js';
 import MarketScanner from '@/components/MarketScanner';
 import RiskReport from '@/components/RiskReport';
+import SolChart from '@/components/SolChart';
 
 type InjectedSolanaWallet = { publicKey?: { toString(): string }; connect: () => Promise<{ publicKey: { toString(): string } }>; disconnect?: () => Promise<void> | void; signTransaction: (transaction: VersionedTransaction) => Promise<VersionedTransaction> };
 declare global { interface Window { phantom?: { solana?: InjectedSolanaWallet }; solana?: InjectedSolanaWallet } }
@@ -177,6 +178,7 @@ export default function Home() {
           <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
         </section>
 
+        <SolChart />
         <MarketScanner />
 
         <section className="two-col">
