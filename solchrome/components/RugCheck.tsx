@@ -1,1 +1,1 @@
-// TODO: Implement the RugCheck component.
+export { default } from './RiskReport';
