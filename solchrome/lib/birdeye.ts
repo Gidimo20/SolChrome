@@ -32,3 +32,20 @@ export async function getSolPrice(): Promise<{ price: number; source: string }> 
   if (!Number.isFinite(price) || price <= 0) throw new Error('Price providers returned an invalid SOL price.');
   return { price, source: 'CoinGecko fallback' };
 }
+
+export async function getBirdeyeTokenPrice(mint: string): Promise<number | null> {
+  const key = process.env.BIRDEYE_API_KEY;
+  if (!key) return null;
+  try {
+    const url = new URL('https://public-api.birdeye.so/defi/price');
+    url.searchParams.set('address', mint);
+    const response = await fetch(url, {
+      headers: { 'X-API-KEY': key, 'x-chain': 'solana', accept: 'application/json' },
+      cache: 'no-store', signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const json = await response.json();
+    const price = Number(json?.data?.value);
+    return Number.isFinite(price) && price > 0 ? price : null;
+  } catch { return null; }
+}
