@@ -7,7 +7,7 @@ type Health = { status?: string; timestamp?: string; providers?: Record<string, 
 
 const labels: Record<string,string> = {
   birdeye: 'Birdeye Data API',
-  coingeckoPro: 'CoinGecko Pro',
+  coingeckoPro: 'CoinGecko (Pro or public fallback)',
   helius: 'Helius wallet monitoring',
   jupiterExecution: 'Jupiter swap execution',
   dexScreener: 'DexScreener market fallback',
@@ -31,7 +31,7 @@ export default function ApiStatus() {
     <div className="panel-head"><div><div className="eyebrow">SYSTEM CONFIGURATION</div><h2>Integration status</h2><p>Credential presence only — this does not prove a provider is reachable or within quota.</p></div><span className="chart-source">{health?.status === 'ok' ? 'CONFIG READ' : 'CHECKING'}</span></div>
     {error ? <p className="error-text">{error}</p> : <div className="api-status-grid">{Object.entries(labels).map(([key,label]) => {
       const value = health?.providers?.[key];
-      const configured = value === true || value === 'public';
+      const configured = value === true || value === 'public' || value === 'configured';
       return <div className="api-status-row" key={key}><span className={configured ? 'api-dot ready' : 'api-dot missing'}/><span>{label}</span><b className={configured ? 'positive' : 'api-missing'}>{value === 'public' ? 'PUBLIC' : configured ? 'CONFIGURED' : 'NEEDS SETUP'}</b></div>;
     })}</div>}
     <p className="fine-print">Set private keys in the deployment environment or local .env.local file. Never paste them into this dashboard.</p>
