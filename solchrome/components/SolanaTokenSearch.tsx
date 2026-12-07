@@ -57,18 +57,16 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [watchlistMessage, setWatchlistMessage] = useState('');
 
   function addToWatchlist(asset: WatchedAsset) {
+    if (watchlist.some(item => item.mint === asset.mint)) {
+      setWatchlistMessage(asset.symbol + ' is already in your watchlist.');
+      return;
+    }
+    if (watchlist.length >= 5) {
+      setWatchlistMessage('The watchlist is limited to five assets to protect provider quotas. Remove one before adding another.');
+      return;
+    }
     setWatchlistMessage('');
-    setWatchlist(current => {
-      if (current.some(item => item.mint === asset.mint)) {
-        setWatchlistMessage(asset.symbol + ' is already in your watchlist.');
-        return current;
-      }
-      if (current.length >= 5) {
-        setWatchlistMessage('The watchlist is limited to five assets to protect provider quotas. Remove one before adding another.');
-        return current;
-      }
-      return [...current, asset];
-    });
+    setWatchlist([...watchlist, asset]);
   }
 
   async function loadCexMarkets(pool: CexLookup, sizeUsd = 1000, force = false) {
