@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     const networkChecks = networks.map(network => {
       const contractAddress = network.contractAddress?.trim() || '';
       const addressMatches = contractAddress
-        ? contractAddress.toLowerCase() === mint.toLowerCase()
+        ? contractAddress === mint
         : null;
       const depositEnabled = Boolean(network.depositEnable);
       const withdrawEnabled = Boolean(network.withdrawEnable);
