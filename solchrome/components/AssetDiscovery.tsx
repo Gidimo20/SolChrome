@@ -52,6 +52,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
   const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
   const [orderBooks, setOrderBooks] = useState<OrderBook[]>([]);
   const [executionEstimate, setExecutionEstimate] = useState<ExecutionEstimate | null>(null);
+  const [dexCexEstimate, setDexCexEstimate] = useState<DexCexEstimate | null>(null);
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
@@ -81,10 +82,10 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
 
   async function loadCexMarkets(asset: SolanaAsset) {
     if (selectedCex?.id === asset.id) {
-      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setCexWarnings([]);
+      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setDexCexEstimate(null); setCexWarnings([]);
       return;
     }
-    setSelectedCex(asset); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
+    setSelectedCex(asset); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
       const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id) + '&mint=' + encodeURIComponent(asset.mint) + '&symbol=' + encodeURIComponent(asset.symbol) + '&tradeSizeUsd=1000', { cache: 'no-store' });
       const data: CexResponse = await response.json();
@@ -92,6 +93,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
       setOrderBooks(Array.isArray(data.orderBooks) ? data.orderBooks : []);
       setExecutionEstimate(data.executionEstimate || null);
+      setDexCexEstimate(data.dexCexEstimate || null);
       setCrossVenue(data.crossVenue || null);
       setCexWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setCexMessage(data.message || '');
