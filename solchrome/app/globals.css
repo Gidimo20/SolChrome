@@ -28,3 +28,23 @@
 .trade-size-control button{border:1px solid #526f49;background:#1b2a1d;color:#c2eca9;border-radius:4px;padding:8px 11px;font:9px 'DM Mono';cursor:pointer}
 .trade-size-control button:disabled{opacity:.55;cursor:wait}
 .trade-size-control small{font:8px 'DM Mono';color:#829188}
+
+.arbitrage-monitor{margin:14px 0;padding:13px;border:1px solid #405448;border-radius:7px;background:#0d1713;display:flex;flex-direction:column;gap:10px}
+.arbitrage-monitor-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.arbitrage-monitor-head>div{display:flex;flex-direction:column;gap:5px}
+.arbitrage-monitor-head strong{font-size:12px;color:#dce9df}
+.monitor-status{font:8px 'DM Mono';letter-spacing:.5px;color:#e3c58c;border:1px solid #66583a;border-radius:20px;padding:5px 8px;text-align:center}
+.monitor-status.monitor-active{color:#c5f2ad;border-color:#55794d;background:#17251a}
+.monitor-controls{display:flex;gap:10px;flex-wrap:wrap}
+.monitor-controls label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:145px;font:8px 'DM Mono';letter-spacing:.5px;color:#94a69a}
+.monitor-controls input,.monitor-controls select{min-width:0;width:100%;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.monitor-result{display:flex;flex-direction:column;gap:6px;padding:11px;border:1px solid #344a3a;border-radius:5px;background:#101c14}
+.monitor-result>span{font:8px 'DM Mono';color:#91a88f}
+.monitor-result>strong{font:21px 'DM Mono';color:#c4efa9}
+.monitor-result small,.monitor-meta{font:8px 'DM Mono';color:#a3b2a7}
+.monitor-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.monitor-history{border-top:1px solid #293a30;padding-top:8px;font:8px 'DM Mono';color:#a6b5aa}
+.monitor-history summary{cursor:pointer}
+.monitor-history>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #202c25}
+.monitor-history b{font-weight:400;color:#d2e2d5}
+@media(max-width:560px){.arbitrage-monitor-head{align-items:flex-start;flex-direction:column}.monitor-meta{flex-direction:column}}
