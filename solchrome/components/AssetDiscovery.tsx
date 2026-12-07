@@ -119,7 +119,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       {visible.map(asset => <article className="asset-discovery-row" key={asset.mint}>
         <div className="asset-discovery-identity">
           {asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <span className="asset-placeholder">{asset.symbol.slice(0, 2) || 'R'}</span>}
-          <span><strong>{asset.name}</strong><small>{asset.symbol} · {asset.assetType.toUpperCase()} · {asset.issuer} · {asset.rwaId}</small></span>
+          <span><strong>{asset.underlyingName} · {asset.name}</strong><small>{asset.symbol} · {asset.assetType.toUpperCase()} · {asset.issuer} · {asset.rwaId}</small></span>
         </div>
         <div className="asset-discovery-metric"><small>PRICE</small><strong>{asset.priceUsd > 0 ? money(asset.priceUsd) : '—'}</strong></div>
         <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(asset.volume24hUsd)}</strong></div>
