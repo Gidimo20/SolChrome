@@ -83,3 +83,33 @@
 .watchlist-alerts button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:7px 9px;font:8px 'DM Mono';cursor:pointer}
 .watchlist-alerts button:disabled{opacity:.65;cursor:default}
 .watchlist-alerts small{font:8px 'DM Mono';color:#93a498}
+
+
+.market-opportunity-dashboard{margin:20px 0;padding:18px;border:1px solid #35483c;border-radius:8px;background:#0b1411}
+.market-opportunity-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.market-opportunity-head h2{font:600 20px 'Space Grotesk';color:#e0ebe3;margin:7px 0}
+.market-opportunity-head p{font-size:10px;color:#899990;line-height:1.5;margin:0}
+.market-radar-count{font:8px 'DM Mono';white-space:nowrap;color:#c4efa9;border:1px solid #526c49;border-radius:20px;padding:6px 9px}
+.market-radar-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:16px 0}
+.market-radar-controls label{display:flex;flex-direction:column;gap:6px;font:8px 'DM Mono';color:#94a69a;letter-spacing:.4px}
+.market-radar-controls input,.market-radar-controls select{width:100%;min-width:0;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.market-radar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.market-radar-actions button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:8px 10px;font:8px 'DM Mono';cursor:pointer}
+.market-radar-actions button:disabled{opacity:.65}
+.market-radar-actions small,.market-radar-actions span,.market-radar-message{font:8px 'DM Mono';color:#91a397}
+.market-radar-actions span{margin-left:auto}
+.market-radar-message{line-height:1.6;margin:9px 0}
+.market-radar-list{border-top:1px solid #29382f}
+.market-radar-columns,.market-radar-row{display:grid;grid-template-columns:minmax(150px,1.3fr) .75fr .75fr minmax(190px,1.5fr) minmax(120px,.9fr) auto;gap:10px;align-items:center}
+.market-radar-columns{padding:10px 0;color:#76877c;font:7px 'DM Mono';letter-spacing:.4px}
+.market-radar-row{padding:12px 0;border-top:1px solid #202c25;color:#bdc9c0;font:9px 'DM Mono'}
+.market-radar-asset{min-width:0}
+.market-radar-asset strong{display:block;color:#dce9df;font-size:10px;overflow-wrap:anywhere}
+.market-radar-asset small,.market-radar-estimate small{display:block;color:#829489;font:8px 'DM Mono';line-height:1.5;margin-top:5px;overflow-wrap:anywhere}
+.market-radar-estimate b{display:block;color:#c4efa9;font:13px 'DM Mono'}
+.market-radar-status{font:8px 'DM Mono';color:#d9b78c;line-height:1.4}
+.market-radar-status.qualified{color:#c5f2ad}
+.market-radar-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:#829489;font:8px 'DM Mono'}
+.market-opportunity-dashboard .fine-print{margin-top:12px}
+@media(max-width:900px){.market-radar-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.market-radar-columns{display:none}.market-radar-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.market-radar-row>span,.market-radar-estimate{grid-column:1/-1}.market-radar-row>button{grid-column:2;grid-row:1}}
+@media(max-width:560px){.market-opportunity-dashboard{padding:13px}.market-opportunity-head{flex-direction:column}.market-radar-controls{grid-template-columns:1fr 1fr}.market-radar-row{grid-template-columns:1fr auto}.market-radar-row>button{grid-column:1/-1;grid-row:auto}.market-radar-actions span{margin-left:0}}
