@@ -78,3 +78,8 @@
 .watchlist-row-foot button{border:1px solid #574544;background:#211615;color:#d7a8a0;border-radius:4px;padding:5px 8px;font:8px 'DM Mono';cursor:pointer}
 .watchlist-footer{font:8px 'DM Mono';color:#91a397;flex-wrap:wrap}
 @media(max-width:560px){.watchlist-heading,.watchlist-asset{align-items:flex-start;flex-direction:column}}
+
+.watchlist-alerts{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.watchlist-alerts button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:7px 9px;font:8px 'DM Mono';cursor:pointer}
+.watchlist-alerts button:disabled{opacity:.65;cursor:default}
+.watchlist-alerts small{font:8px 'DM Mono';color:#93a498}
