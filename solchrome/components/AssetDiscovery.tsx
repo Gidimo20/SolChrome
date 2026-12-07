@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import BinanceNetworkCheck from '@/components/BinanceNetworkCheck';
+import ArbitrageMonitor from '@/components/ArbitrageMonitor';
 
 type AssetType = 'stock' | 'etf' | 'commodity' | 'rwa';
 type SolanaAsset = {
@@ -166,6 +167,9 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
         <small>Applies to CEX depth and Jupiter DEX↔CEX quote estimates. Range: $10–$100,000.</small>
         {tradeSizeError && <small className="error-text">{tradeSizeError}</small>}
       </form>
+      <ArbitrageMonitor coinId={selectedCex.id} mint={selectedCex.mint} symbol={selectedCex.symbol}
+        tradeSizeUsd={Number(tradeSizeInput) || 1000} executionEstimate={executionEstimate}
+        dexCexEstimate={dexCexEstimate} loading={cexLoading} />
       {cexLoading && <div className="spread-empty">Loading exchange tickers and Solana pool comparison…</div>}
       {crossVenue && <div className="cross-venue-spread">
         <span>INDICATIVE CROSS-VENUE SPREAD</span><strong>{crossVenue.grossSpreadPct.toFixed(3)}%</strong>
