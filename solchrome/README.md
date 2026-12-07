@@ -47,7 +47,7 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - Pro credentials use `https://pro-api.coingecko.com/api/v3` and the `x-cg-pro-api-key` header.
 - Demo credentials use `https://api.coingecko.com/api/v3` and the `x-cg-demo-api-key` header.
 - If both keys are configured, Pro takes precedence. If neither is configured, the public CoinGecko endpoint is attempted, but this is not the recommended deployment configuration.
-- The browser refreshes the reference price every 15 seconds; the chart and trending endpoints use server-side caching where appropriate.
+- The browser refreshes the reference price every 60 seconds; the chart and trending endpoints use server-side caching where appropriate.
 
 ### DEX comparison and spread scanner
 - `GET /api/markets?mint=...` uses DexScreener's Solana pair index.
