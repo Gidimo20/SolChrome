@@ -76,8 +76,8 @@ export default function ArbitrageMonitor({
   const bestNet = netCandidates.sort((a, b) => (b.net || 0) - (a.net || 0))[0];
   const bestGross = available.sort((a, b) => b.gross - a.gross)[0];
   const above = Boolean(bestNet && validThreshold && (bestNet.net || 0) >= threshold);
-  const status = loading && !available.length ? 'Loading first snapshot' :
-    error && !available.length ? 'Snapshot unavailable' :
+  const status = error ? 'Latest snapshot unavailable' :
+    loading && !available.length ? 'Loading first snapshot' :
     !available.length ? 'No executable route estimate' :
     !bestNet ? 'Net profitability unverified' :
     above ? 'Above minimum profit' :
