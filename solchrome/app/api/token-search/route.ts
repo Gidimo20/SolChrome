@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
       const base = included.get(pool.relationships?.base_token?.data?.id || '');
       const quote = included.get(pool.relationships?.quote_token?.data?.id || '');
       const attributes = pool.attributes || {};
-      const dex = (pool.relationships?.dex?.data?.id || '').replace(/^.*_/, '');
+      const dex = (pool.relationships?.dex?.data?.id || '').replace(/^solana_/, '');
       return [
         { token: base, price: attributes.base_token_price_usd },
         { token: quote, price: attributes.quote_token_price_usd },
