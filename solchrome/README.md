@@ -56,12 +56,14 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - **Important:** this is an indicative indexed spot-price spread, not an executable arbitrage quote or guaranteed net profit. It does not deduct pool fees, price impact, slippage, priority fees, transaction costs or transfer/withdrawal restrictions. Always re-quote the exact size on both venues before trading.
 - Jupiter is an aggregator, not a standalone pool venue, so its best route appears in the swap module rather than being mislabeled as a DEX.
 
-### Tokenized asset discovery
-- `GET /api/assets` discovers CoinGecko-indexed tokenized stocks, ETFs, commodities and other RWA categories.
-- Candidate assets are resolved through CoinGecko coin metadata and included only when a Solana contract address is present.
-- The dashboard lets users filter/search the discovered catalogue and pass a selected Solana mint into the existing DEX market scanner.
-- Discovery is cached for 10 minutes; category results are bounded and contract lookups run with limited concurrency to reduce provider load.
-- This is not a complete index of every Solana token. It only includes CoinGecko-indexed assets surfaced by the selected tokenized-asset categories. A tokenized stock is not necessarily direct ownership of the underlying security.
+### Multi-asset discovery and exchange tickers
+- `GET /api/assets` uses CoinGecko's RWA markets and RWA-by-ID endpoints to find issuer-specific tokenized stocks, ETFs and commodities. It includes a token only when CoinGecko supplies an explicit Solana contract address in the token's platform map.
+- The initial catalogue checks the 30 highest-market-cap RWAs on each one-hour cache refresh. Each issuer's token is kept separate because different issuers can have different Solana mints for the same underlying asset.
+- `GET /api/token-search?q=...` searches CoinGecko Onchain/GeckoTerminal pools on Solana by token name, symbol or mint address. Search results are indexed pools, not every token mint on the chain.
+- `GET /api/asset-markets?coinId=...` retrieves CoinGecko tickers for Binance, OKX, Bybit and Coinbase (GDAX) where those venues are indexed for the exact CoinGecko token ID.
+- The dashboard allows users to pass a selected Solana mint into the existing DEX market scanner and inspect available centralized-exchange tickers.
+- RWA discovery and market data are cached; on-chain search uses a shorter cache. API failures and plan/rate-limit restrictions are surfaced without blocking the rest of the dashboard.
+- This is not yet a complete Solana token index or a net-arbitrage engine. A CEX ticker does not prove that an exchange supports deposits or withdrawals over Solana. A tokenized stock is not necessarily direct ownership of the underlying security.
 
 ### Whale alerts
 - `GET /api/whales` reads recent Helius Enhanced Transactions for the addresses in `HELIUS_WHALE_WALLETS`.
@@ -89,6 +91,8 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 
 ## API routes
 - `GET /api/assets`
+- `GET /api/token-search?q=...`
+- `GET /api/asset-markets?coinId=...`
 - `GET /api/price`
 - `GET /api/chart?mint=...`
 - `GET /api/health`
