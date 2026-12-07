@@ -18,7 +18,8 @@ type SearchResponse = { pools?: PoolResult[]; rwaTokens?: RwaTokenResult[]; mess
 type CexLookup = { mint: string; name: string; symbol: string; coingeckoId: string | null };
 type CexMarket = { exchange: string; exchangeId: string; pair: string; baseAsset: string; targetAsset: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
 type CrossVenue = { buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number; grossSpreadUsdPerToken: number; grossSpreadPct: number; dexLiquidityUsd: number; dexVolume24hUsd: number; cexVolume24hUsd: number; cexTrustScore: string; classification: string };
-type CexResponse = { markets?: CexMarket[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; error?: string };
+type OrderBook = { exchange: string; exchangeId: string; pair: string; quoteAsset: string; bestBid: number; bestAsk: number; spreadPct: number; bidDepthQuote: number; askDepthQuote: number; levels: number; fetchedAt: string };
+type CexResponse = { markets?: CexMarket[]; orderBooks?: OrderBook[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; error?: string };
 
 const usd = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 0.01 ? 8 : value < 1 ? 5 : 3,
@@ -38,6 +39,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [searched, setSearched] = useState(false);
   const [selectedCex, setSelectedCex] = useState<CexLookup | null>(null);
   const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
+  const [orderBooks, setOrderBooks] = useState<OrderBook[]>([]);
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
@@ -47,15 +49,16 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   async function loadCexMarkets(pool: CexLookup) {
     if (!pool.coingeckoId) return;
     if (selectedCex?.mint === pool.mint) {
-      setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]);
+      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]);
       return;
     }
-    setSelectedCex(pool); setCexMarkets([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
+    setSelectedCex(pool); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
       const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId) + '&mint=' + encodeURIComponent(pool.mint), { cache: 'no-store' });
       const data: CexResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
+      setOrderBooks(Array.isArray(data.orderBooks) ? data.orderBooks : []);
       setCrossVenue(data.crossVenue || null);
       setCexWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setCexMessage(data.message || '');
@@ -71,7 +74,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
     if (value.length < 2) { setError('Enter a token name, symbol or Solana mint address.'); return; }
     setLoading(true); setError(''); setMessage(''); setSearched(true);
     setPools([]); setRwaTokens([]); setWarnings([]);
-    setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage('');
+    setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage('');
     try {
       const response = await fetch('/api/token-search?q=' + encodeURIComponent(value), { cache: 'no-store' });
       const data: SearchResponse = await response.json();
@@ -141,6 +144,14 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
           {market.exchangeId === 'binance' && (market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() || market.targetAsset.toUpperCase() === selectedCex.symbol.toUpperCase()) && <BinanceNetworkCheck coin={market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() ? market.baseAsset : market.targetAsset} mint={selectedCex.mint} />}
         </div>
       </div>)}</div>}
+      {orderBooks.length > 0 && <div className="cex-market-list">
+        <div className="eyebrow search-result-label">LIVE PUBLIC ORDER-BOOK SNAPSHOTS</div>
+        {orderBooks.map(book => <div className="cex-market-row" key={book.exchangeId + book.pair + '-depth'}>
+          <strong>{book.exchange} · {book.pair}</strong><span>Bid {book.bestBid.toLocaleString()} / Ask {book.bestAsk.toLocaleString()} ${book.quoteAsset}</span>
+          <b>{book.spreadPct.toFixed(3)}% spread</b>
+          <small>Top ${book.levels} levels · bid depth ${book.bidDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${book.quoteAsset} · ask depth ${book.askDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${book.quoteAsset}</small>
+        </div>)}
+      </div>}
       <p className="fine-print">Exchange tickers are matched to the CoinGecko token ID. They do not establish Solana deposit or withdrawal support.</p>
     </div>}
     <p className="fine-print">Results are indexed Solana liquidity pools, not a complete registry of every token mint. A token without an indexed pool may not appear. Pool prices and liquidity are indicative and are not executable quotes.</p>
