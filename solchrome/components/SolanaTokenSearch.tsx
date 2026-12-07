@@ -63,6 +63,8 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
     const value = query.trim();
     if (value.length < 2) { setError('Enter a token name, symbol or Solana mint address.'); return; }
     setLoading(true); setError(''); setMessage(''); setSearched(true);
+    setPools([]); setRwaTokens([]); setWarnings([]);
+    setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage('');
     try {
       const response = await fetch('/api/token-search?q=' + encodeURIComponent(value), { cache: 'no-store' });
       const data: SearchResponse = await response.json();
