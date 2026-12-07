@@ -78,7 +78,7 @@ export default function Home() {
 
   useEffect(() => {
     refreshPrices(); refreshWhales(); refreshTrending();
-    const priceTimer = setInterval(refreshPrices, 15000);
+    const priceTimer = setInterval(refreshPrices, 60000);
     const whaleTimer = setInterval(refreshWhales, 60000);
     const trendingTimer = setInterval(refreshTrending, 300000);
     return () => { clearInterval(priceTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
@@ -176,7 +176,7 @@ export default function Home() {
         <section className="stats-grid">
           <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>{lastUpdated}</span></div></article>
           <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
-          <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">15 sec</div><div className="stat-foot"><span>Automatic polling</span><span>Client interval</span></div></article>
+          <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">60 sec</div><div className="stat-foot"><span>Automatic polling</span><span>Client interval</span></div></article>
           <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
         </section>
 

@@ -92,7 +92,7 @@ export default function CommunityChat() {
         <div>
           <div className="eyebrow">COMMUNITY + NEWS BOT</div>
           <h2>SolChrome market chat</h2>
-          <p>CoinGecko and RSS market headlines, posted every 30 minutes. Shared chat requires Supabase configuration.</p>
+          <p>CoinGecko and RSS market headlines are posted every 30 minutes. Use #tags to label messages.</p>
         </div>
         <span className="chart-source">LIVE CHAT</span>
       </div>
@@ -108,7 +108,12 @@ export default function CommunityChat() {
             {(message.tags?.length || 0) > 0 && (
               <div className="chat-tags">{(message.tags || []).map(tag => <span key={tag}>#{tag}</span>)}</div>
             )}
-            <p>{message.content}</p>
+            <div className="whitespace-pre-line">
+              {message.content
+                .replaceAll('\\n', '\n')
+                .replaceAll('https://www.coingecko.com/en/coins/', '')
+                .replaceAll(' (CoinGecko)', '')}
+            </div>
             <div className="chat-actions">
               <button onClick={() => react(message.id, 'like')} aria-label="Like message">▲ {message.reactions?.like || 0}</button>
               <button onClick={() => react(message.id, 'dislike')} aria-label="Dislike message">▼ {message.reactions?.dislike || 0}</button>

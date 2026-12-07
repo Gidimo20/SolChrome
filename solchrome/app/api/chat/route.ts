@@ -27,6 +27,26 @@ async function supabaseFetch(path: string, init: RequestInit = {}) {
   return fetch(config.url + '/rest/v1/' + path, { ...init, headers, cache: 'no-store', signal: AbortSignal.timeout(10000) });
 }
 
+async function assertSupabaseResponse(response: Response, action: string) {
+  if (response.ok) return;
+  const body = await response.text();
+  if (body.includes('PGRST205') || body.includes('42P01')) {
+    throw new Error('Supabase is connected, but the chat tables are missing. Run supabase-chat.sql in the Supabase SQL Editor.');
+  }
+  if (response.status === 401 || response.status === 403) {
+    if (body.includes('row-level security policy')) {
+      throw new Error('Supabase blocked this chat write. Re-run supabase-chat.sql to apply the chat insert policy.');
+    }
+    let detail = '';
+    try {
+      const payload = JSON.parse(body);
+      if (typeof payload.message === 'string') detail = payload.message;
+    } catch {}
+    throw new Error(`${action}: ${detail || 'Supabase rejected the credentials or table permissions. Check the project URL, API key, and RLS policies.'}`);
+  }
+  throw new Error(`${action} (Supabase returned HTTP ${response.status}).`);
+}
+
 export async function GET() {
   if (!supabaseConfig()) return setupResponse();
   try {
@@ -34,7 +54,8 @@ export async function GET() {
       supabaseFetch('chat_messages?select=id,author_name,author_role,content,tags,created_at&order=created_at.desc&limit=100'),
       supabaseFetch('chat_reactions?select=message_id,reaction'),
     ]);
-    if (!messageResponse.ok || !reactionResponse.ok) throw new Error('Could not load shared chat.');
+    await assertSupabaseResponse(messageResponse, 'Could not load shared chat');
+    await assertSupabaseResponse(reactionResponse, 'Could not load shared chat');
     const messages = await messageResponse.json();
     const reactions = await reactionResponse.json();
     const counts = new Map<string, { like: number; dislike: number }>();
@@ -65,7 +86,7 @@ export async function POST(request: NextRequest) {
       headers: { Prefer: 'return=representation' },
       body: JSON.stringify([{ author_name: authorName, author_role: 'member', content, tags }]),
     });
-    if (!response.ok) throw new Error('Could not publish chat message.');
+    await assertSupabaseResponse(response, 'Could not publish chat message');
     const messages = await response.json();
     return NextResponse.json({ message: messages[0] }, { status: 201 });
   } catch (error) {
