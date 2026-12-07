@@ -16,7 +16,8 @@ type RwaTokenResult = {
 type SearchResponse = { pools?: PoolResult[]; rwaTokens?: RwaTokenResult[]; message?: string; limitation?: string; warnings?: string[]; error?: string };
 type CexLookup = { mint: string; name: string; coingeckoId: string | null };
 type CexMarket = { exchange: string; exchangeId: string; pair: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
-type CexResponse = { markets?: CexMarket[]; message?: string; error?: string };
+type CrossVenue = { buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number; grossSpreadUsdPerToken: number; grossSpreadPct: number; dexLiquidityUsd: number; dexVolume24hUsd: number; cexVolume24hUsd: number; cexTrustScore: string; classification: string };
+type CexResponse = { markets?: CexMarket[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; error?: string };
 
 const usd = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 0.01 ? 8 : value < 1 ? 5 : 3,
@@ -39,21 +40,26 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
+  const [crossVenue, setCrossVenue] = useState<CrossVenue | null>(null);
+  const [cexWarnings, setCexWarnings] = useState<string[]>([]);
 
   async function loadCexMarkets(pool: CexLookup) {
     if (!pool.coingeckoId) return;
     if (selectedCex?.mint === pool.mint) {
-      setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage('');
+      setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]);
       return;
     }
-    setSelectedCex(pool); setCexMarkets([]); setCexError(''); setCexMessage(''); setCexLoading(true);
+    setSelectedCex(pool); setCexMarkets([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
-      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId), { cache: 'no-store' });
+      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId) + '&mint=' + encodeURIComponent(pool.mint), { cache: 'no-store' });
       const data: CexResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
+      setCrossVenue(data.crossVenue || null);
+      setCexWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setCexMessage(data.message || '');
     } catch (cause) {
+      setCrossVenue(null); setCexWarnings([]);
       setCexError(cause instanceof Error ? cause.message : 'Could not load exchange markets.');
     } finally { setCexLoading(false); }
   }
@@ -117,7 +123,14 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
     {warnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
     {selectedCex && <div className="cex-market-panel">
       <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
-      {cexLoading && <div className="spread-empty">Loading exchange tickers…</div>}
+      {cexLoading && <div className="spread-empty">Loading exchange tickers and Solana pool comparison…</div>}
+      {crossVenue && <div className="cross-venue-spread">
+        <span>INDICATIVE CROSS-VENUE SPREAD</span><strong>{crossVenue.grossSpreadPct.toFixed(3)}%</strong>
+        <div>BUY {crossVenue.buyVenue} · SELL {crossVenue.sellVenue}</div>
+        <small>{usd(crossVenue.buyPriceUsd)} → {usd(crossVenue.sellPriceUsd)} · {compact(crossVenue.dexLiquidityUsd)} DEX liquidity</small>
+        <small>Gross last-trade price difference only — before fees, slippage and transfer checks</small>
+      </div>}
+      {cexWarnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
       {cexError && <div className="spread-empty error-text">{cexError}</div>}
       {!cexLoading && !cexError && cexMarkets.length === 0 && <div className="spread-empty">{cexMessage || 'No matching centralized-exchange markets were returned.'}</div>}
       {cexMarkets.length > 0 && <div className="cex-market-list">{cexMarkets.map((market, index) => <div className="cex-market-row" key={market.exchangeId + market.pair + index}>
