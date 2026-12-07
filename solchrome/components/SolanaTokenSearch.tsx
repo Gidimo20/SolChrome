@@ -1,0 +1,63 @@
+'use client';
+
+import { FormEvent, useState } from 'react';
+
+type PoolResult = {
+  mint: string; name: string; symbol: string; coingeckoId: string | null;
+  poolAddress: string; poolName: string; dex: string; priceUsd: number;
+  liquidityUsd: number; volume24hUsd: number; change24hPct: number;
+  quoteSymbol: string; poolCreatedAt: string | null;
+};
+type SearchResponse = { pools?: PoolResult[]; message?: string; limitation?: string; error?: string };
+
+const usd = (value: number) => value.toLocaleString('en-US', {
+  style: 'currency', currency: 'USD', maximumFractionDigits: value < 0.01 ? 8 : value < 1 ? 5 : 3,
+});
+const compact = (value: number) => value >= 1_000_000
+  ? '$' + (value / 1_000_000).toFixed(2) + 'm'
+  : value >= 1_000 ? '$' + (value / 1_000).toFixed(1) + 'k' : '$' + value.toFixed(0);
+
+export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (mint: string) => void }) {
+  const [query, setQuery] = useState('');
+  const [pools, setPools] = useState<PoolResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [searched, setSearched] = useState(false);
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    const value = query.trim();
+    if (value.length < 2) { setError('Enter a token name, symbol or Solana mint address.'); return; }
+    setLoading(true); setError(''); setMessage(''); setSearched(true);
+    try {
+      const response = await fetch('/api/token-search?q=' + encodeURIComponent(value), { cache: 'no-store' });
+      const data: SearchResponse = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Solana token search failed.');
+      setPools(Array.isArray(data.pools) ? data.pools : []);
+      setMessage(data.message || '');
+    } catch (cause) {
+      setPools([]);
+      setError(cause instanceof Error ? cause.message : 'Could not search Solana tokens.');
+    } finally { setLoading(false); }
+  }
+
+  return <section className="panel asset-discovery" id="solana-token-search">
+    <div className="panel-head"><div><div className="eyebrow">COINGECKO ONCHAIN · GECKOTERMINAL</div><h2>Search Solana tokens</h2><p>Search by token name, ticker or mint address, including long-tail assets with indexed liquidity pools.</p></div><span className="chart-source">TOKEN SEARCH</span></div>
+    <form className="market-search token-search-form" onSubmit={search}>
+      <input aria-label="Search Solana tokens" value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. BONK, JUP, token name or mint address…" />
+      <button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search tokens'}</button>
+    </form>
+    {error && <div className="spread-empty error-text">{error}</div>}
+    {!error && searched && !loading && pools.length === 0 && <div className="spread-empty">{message || 'No matching indexed Solana pools were found.'}</div>}
+    {pools.length > 0 && <div className="asset-discovery-list">
+      {pools.map(pool => <article className="asset-discovery-row token-search-row" key={pool.mint + ':' + pool.poolAddress}>
+        <div className="asset-discovery-identity"><span className="asset-placeholder">{pool.symbol.slice(0, 2) || '◎'}</span><span><strong>{pool.name} ({pool.symbol})</strong><small>{pool.dex || 'Solana DEX'} · {pool.poolName || pool.poolAddress.slice(0, 8)}</small></span></div>
+        <div className="asset-discovery-metric"><small>PRICE USD</small><strong>{pool.priceUsd > 0 ? usd(pool.priceUsd) : '—'}</strong></div>
+        <div className="asset-discovery-metric"><small>LIQUIDITY</small><strong>{compact(pool.liquidityUsd)}</strong></div>
+        <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(pool.mint)}>Scan this mint ↗</button>
+      </article>)}
+    </div>}
+    <p className="fine-print">Results are indexed Solana liquidity pools, not a complete registry of every token mint. A token without an indexed pool may not appear. Pool prices and liquidity are indicative and are not executable quotes.</p>
+  </section>;
+}
