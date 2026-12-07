@@ -59,9 +59,10 @@ export async function GET(request: NextRequest) {
 
     const coins = await response.json() as BinanceCoin[];
     const asset = Array.isArray(coins) ? coins.find(item => (item.coin || '').toUpperCase() === coin) : undefined;
-    const networks = (asset?.networkList || []).filter(network =>
-      /sol/i.test(network.network || '') || /solana/i.test(network.name || ''),
-    );
+    const networks = (asset?.networkList || []).filter(network => {
+      const networkCode = (network.network || '').trim().toUpperCase();
+      return networkCode === 'SOL' || networkCode === 'SOLANA' || /solana/i.test(network.name || '');
+    });
     const networkChecks = networks.map(network => {
       const contractAddress = network.contractAddress?.trim() || '';
       const addressMatches = contractAddress
