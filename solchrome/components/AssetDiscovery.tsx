@@ -79,7 +79,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       <div className="asset-filters" role="group" aria-label="Filter tokenized asset type">
         {(['all', 'stock', 'etf', 'commodity', 'rwa'] as const).map(value =>
           <button type="button" key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
-            {value === 'all' ? 'All' : value === 'etf' ? 'ETFs' : value === 'rwa' ? 'Other RWAs' : value === 'stock' ? 'Stocks' : value === 'etf' ? 'ETFs' : 'Commodities'}
+            {value === 'all' ? 'All' : value === 'stock' ? 'Stocks' : value === 'etf' ? 'ETFs' : value === 'commodity' ? 'Commodities' : 'Other RWAs'}
           </button>
         )}
       </div>
