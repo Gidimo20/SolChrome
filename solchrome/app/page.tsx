@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { VersionedTransaction } from '@solana/web3.js';
 import MarketScanner from '@/components/MarketScanner';
 import AssetDiscovery from '@/components/AssetDiscovery';
+import SolanaTokenSearch from '@/components/SolanaTokenSearch';
 import RiskReport from '@/components/RiskReport';
 import SolChart from '@/components/SolChart';
 import ApiStatus from '@/components/ApiStatus';
@@ -184,6 +185,7 @@ export default function Home() {
 
         <SolChart />
         <AssetDiscovery onSelectMint={setSelectedMarketMint} />
+        <SolanaTokenSearch onSelectMint={setSelectedMarketMint} />
         <MarketScanner selectedMint={selectedMarketMint} />
 
         <section className="two-col">
