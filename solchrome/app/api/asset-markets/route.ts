@@ -12,7 +12,7 @@ type Ticker = {
   market?: { identifier?: string; name?: string };
 };
 type TickerResponse = { tickers?: Ticker[] };
-type TokenResource = { id?: string; attributes?: { address?: string; symbol?: string } };
+type TokenResource = { id?: string; attributes?: { address?: string; symbol?: string; decimals?: number } };
 type PoolResource = {
   relationships?: { base_token?: { data?: { id?: string } }; quote_token?: { data?: { id?: string } }; dex?: { data?: { id?: string } } };
   attributes?: {
@@ -192,6 +192,117 @@ async function getOrderBooks(markets: CexMarket[], tokenSymbol: string): Promise
 }
 
 
+
+type JupiterQuote = { outAmount?: string; priceImpactPct?: string; errorMessage?: string; errorCode?: string };
+type DexCexEstimate = {
+  direction: 'JUPITER_BUY_CEX_SELL' | 'CEX_BUY_JUPITER_SELL';
+  buyVenue: string; sellVenue: string; cexPair: string;
+  tradeSizeUsd: number; tokenQuantity: number; buyCostUsd: number; sellProceedsUsd: number;
+  grossProfitUsd: number; grossProfitPct: number; cexFeeBps: number | null;
+  estimatedCexFeeUsd: number | null; estimatedNetProfitUsd: number | null;
+  jupiterPriceImpactPct: number | null;
+  classification: 'JUPITER_QUOTE_AND_CEX_ORDER_BOOK_SNAPSHOT_NOT_TRANSFER_ADJUSTED';
+};
+
+const SOLANA_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+async function getTokenDecimals(mint: string): Promise<number | null> {
+  const response = await fetch(
+    coinGeckoUrl('/onchain/networks/solana/tokens/' + encodeURIComponent(mint)),
+    { headers: coinGeckoHeaders(), next: { revalidate: 300 }, signal: AbortSignal.timeout(10000) },
+  );
+  if (!response.ok) return null;
+  const payload = await response.json() as { data?: { attributes?: { decimals?: number | string } } };
+  const decimals = Number(payload.data?.attributes?.decimals);
+  return Number.isInteger(decimals) && decimals >= 0 && decimals <= 18 ? decimals : null;
+}
+
+async function getJupiterQuote(inputMint: string, outputMint: string, amount: string): Promise<JupiterQuote | null> {
+  const url = new URL('https://api.jup.ag/swap/v2/order');
+  url.searchParams.set('inputMint', inputMint);
+  url.searchParams.set('outputMint', outputMint);
+  url.searchParams.set('amount', amount);
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (process.env.JUPITER_API_KEY) headers['x-api-key'] = process.env.JUPITER_API_KEY;
+  const response = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout(12000) });
+  if (!response.ok) return null;
+  const payload = await response.json() as JupiterQuote;
+  if (!payload.outAmount || payload.errorCode || payload.errorMessage) return null;
+  return payload;
+}
+
+function readCexFeeBps(): number | null {
+  const configured = process.env.SOLCHROME_CEX_TAKER_FEE_BPS?.trim();
+  const parsed = configured ? Number(configured) : NaN;
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1000 ? parsed : null;
+}
+
+async function getDexCexEstimate(
+  mint: string, books: OrderBook[], tradeSizeUsd: number,
+): Promise<{ estimate: DexCexEstimate | null; warning: string }> {
+  if (!mint || !books.length) return { estimate: null, warning: '' };
+  try {
+    const decimals = await getTokenDecimals(mint);
+    if (decimals === null) return { estimate: null, warning: 'DEX-to-CEX estimate skipped: CoinGecko Onchain did not return verified token decimals.' };
+    const usdcAmount = BigInt(Math.round(tradeSizeUsd * 1_000_000)).toString();
+    const feeBps = readCexFeeBps();
+    const candidates: DexCexEstimate[] = [];
+
+    const jupiterBuy = await getJupiterQuote(SOLANA_USDC_MINT, mint, usdcAmount);
+    if (jupiterBuy?.outAmount) {
+      const rawOut = BigInt(jupiterBuy.outAmount);
+      const tokenQuantity = Number(rawOut) / (10 ** decimals);
+      if (Number.isFinite(tokenQuantity) && tokenQuantity > 0) {
+        for (const book of books) {
+          const sell = sellIntoBids(book, tokenQuantity);
+          if (!sell) continue;
+          const buyCostUsd = tradeSizeUsd;
+          const sellProceedsUsd = sell.proceeds;
+          const grossProfitUsd = sellProceedsUsd - buyCostUsd;
+          const estimatedCexFeeUsd = feeBps === null ? null : sellProceedsUsd * feeBps / 10000;
+          candidates.push({
+            direction: 'JUPITER_BUY_CEX_SELL', buyVenue: 'Jupiter · Solana DEX route',
+            sellVenue: book.exchange, cexPair: book.pair, tradeSizeUsd, tokenQuantity,
+            buyCostUsd, sellProceedsUsd, grossProfitUsd,
+            grossProfitPct: grossProfitUsd / buyCostUsd * 100, cexFeeBps: feeBps,
+            estimatedCexFeeUsd,
+            estimatedNetProfitUsd: estimatedCexFeeUsd === null ? null : grossProfitUsd - estimatedCexFeeUsd,
+            jupiterPriceImpactPct: jupiterBuy.priceImpactPct == null ? null : numeric(jupiterBuy.priceImpactPct),
+            classification: 'JUPITER_QUOTE_AND_CEX_ORDER_BOOK_SNAPSHOT_NOT_TRANSFER_ADJUSTED',
+          });
+        }
+      }
+    }
+
+    for (const book of books) {
+      const cexBuy = buyFromAsks(book, tradeSizeUsd);
+      if (!cexBuy) continue;
+      const rawTokenAmount = BigInt(Math.floor(cexBuy.quantity * (10 ** decimals))).toString();
+      if (rawTokenAmount === '0') continue;
+      const jupiterSell = await getJupiterQuote(mint, SOLANA_USDC_MINT, rawTokenAmount);
+      if (!jupiterSell?.outAmount) continue;
+      const sellProceedsUsd = Number(BigInt(jupiterSell.outAmount)) / 1_000_000;
+      if (!Number.isFinite(sellProceedsUsd) || sellProceedsUsd <= 0) continue;
+      const grossProfitUsd = sellProceedsUsd - cexBuy.spent;
+      const estimatedCexFeeUsd = feeBps === null ? null : cexBuy.spent * feeBps / 10000;
+      candidates.push({
+        direction: 'CEX_BUY_JUPITER_SELL', buyVenue: book.exchange,
+        sellVenue: 'Jupiter · Solana DEX route', cexPair: book.pair, tradeSizeUsd,
+        tokenQuantity: cexBuy.quantity, buyCostUsd: cexBuy.spent, sellProceedsUsd,
+        grossProfitUsd, grossProfitPct: grossProfitUsd / cexBuy.spent * 100,
+        cexFeeBps: feeBps, estimatedCexFeeUsd,
+        estimatedNetProfitUsd: estimatedCexFeeUsd === null ? null : grossProfitUsd - estimatedCexFeeUsd,
+        jupiterPriceImpactPct: jupiterSell.priceImpactPct == null ? null : numeric(jupiterSell.priceImpactPct),
+        classification: 'JUPITER_QUOTE_AND_CEX_ORDER_BOOK_SNAPSHOT_NOT_TRANSFER_ADJUSTED',
+      });
+    }
+    candidates.sort((a, b) => (b.estimatedNetProfitUsd ?? b.grossProfitUsd) - (a.estimatedNetProfitUsd ?? a.grossProfitUsd));
+    return { estimate: candidates[0] || null, warning: candidates.length ? '' : 'Jupiter did not return a usable route for this token and trade size, or CEX depth was insufficient.' };
+  } catch {
+    return { estimate: null, warning: 'Jupiter quote or CoinGecko token metadata was unavailable; DEX-to-CEX analysis was skipped.' };
+  }
+}
+
 function buyFromAsks(book: OrderBook, budgetUsd: number) {
   let remaining = budgetUsd;
   let quantity = 0;
@@ -284,9 +395,12 @@ export async function GET(request: NextRequest) {
   const dexMarkets = dexResult.status === 'fulfilled' ? dexResult.value : [];
   const orderBooks = tokenSymbol ? await getOrderBooks(markets, tokenSymbol) : [];
   const executionEstimate = orderBooks.length >= 2 ? getExecutionEstimate(orderBooks, tradeSizeUsd) : null;
+  const dexCexResult = mint ? await getDexCexEstimate(mint, orderBooks, tradeSizeUsd) : { estimate: null, warning: '' };
+  const dexCexEstimate = dexCexResult.estimate;
   const warnings = [
     cexResult.status === 'rejected' ? 'Centralized-exchange tickers could not be loaded for this asset.' : '',
     mint && dexResult.status === 'rejected' ? 'Solana DEX pool data could not be loaded from CoinGecko.' : '',
+    dexCexResult.warning,
   ].filter(Boolean);
 
   const eligibleDexMarkets = dexMarkets.filter(market =>
@@ -320,8 +434,8 @@ export async function GET(request: NextRequest) {
     coinId, mint: mint || null,
     source: 'CoinGecko exchange tickers + direct public exchange order books + CoinGecko Onchain pools',
     fetchedAt: new Date().toISOString(),
-    markets, dexMarkets, orderBooks, crossVenue, executionEstimate, warnings,
+    markets, dexMarkets, orderBooks, crossVenue, executionEstimate, dexCexEstimate, warnings,
     message: markets.length ? '' : 'No supported centralized-exchange tickers were returned for this asset.',
-    limitation: 'The CoinGecko last-trade spread is indicative only. The order-book estimate simulates a buy across visible asks and a sell across visible bids for the selected USD notional, using the returned depth snapshot. It is not a guaranteed fill and excludes latency, exchange-specific fee tiers unless SOLCHROME_CEX_TAKER_FEE_BPS is configured, deposit/withdrawal availability, transfer costs, network delays, taxes and token restrictions. Stablecoin quote assets are treated as USD-equivalent for this estimate. Verify the exact asset and network before any transfer.',
+    limitation: 'The CoinGecko last-trade spread is indicative only. The order-book estimate simulates a buy across visible asks and a sell across visible bids for the selected USD notional, using the returned depth snapshot. It is not a guaranteed fill and excludes latency, exchange-specific fee tiers unless SOLCHROME_CEX_TAKER_FEE_BPS is configured, deposit/withdrawal availability, transfer costs, network delays, taxes and token restrictions. Stablecoin quote assets are treated as USD-equivalent for this estimate. The optional Jupiter comparison uses CoinGecko Onchain token decimals and Jupiter route output amounts, then compares them with visible CEX book depth. Jupiter route output includes quoted swap-route price impact and route fees, but not wallet execution costs, priority fees, CEX fees unless configured, transfer costs, network delays or deposit/withdrawal restrictions. Verify the exact asset and network before any transfer.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } });
 }
