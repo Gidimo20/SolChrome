@@ -19,3 +19,12 @@
 
 .cex-market-actions{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.network-check-btn{border:1px solid #4a6249;background:#152019;color:#b9e5a5;border-radius:4px;padding:5px 7px;font:8px 'DM Mono';cursor:pointer;white-space:nowrap}.network-check-btn:disabled{opacity:.6;cursor:wait}.network-check-result{display:flex;flex-direction:column;gap:4px;max-width:260px;padding:7px;border:1px solid #34483a;border-radius:4px;background:#101a13}.network-check-result strong{font:9px 'DM Mono';color:#c7e9b7}.network-check-result small{font:8px 'DM Mono';color:#9ba99d;line-height:1.5;white-space:normal}.network-check-error{font:8px 'DM Mono';color:#e5a4a4;white-space:normal}
 @media(max-width:760px){.cex-market-actions{align-items:flex-start}.network-check-result{max-width:100%}}
+
+.trade-size-control{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:10px;border:1px solid #29383d;border-radius:6px;background:#0e171a}
+.trade-size-control>label{font:8px 'DM Mono';letter-spacing:.7px;color:#9aaa9f}
+.trade-size-control>div{display:flex;align-items:center;gap:7px}
+.trade-size-control>div>span{font:11px 'DM Mono';color:#b9c8be}
+.trade-size-control input{width:130px;max-width:45%;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.trade-size-control button{border:1px solid #526f49;background:#1b2a1d;color:#c2eca9;border-radius:4px;padding:8px 11px;font:9px 'DM Mono';cursor:pointer}
+.trade-size-control button:disabled{opacity:.55;cursor:wait}
+.trade-size-control small{font:8px 'DM Mono';color:#829188}
