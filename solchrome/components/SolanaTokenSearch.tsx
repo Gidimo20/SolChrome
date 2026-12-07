@@ -9,6 +9,8 @@ type PoolResult = {
   quoteSymbol: string; poolCreatedAt: string | null;
 };
 type SearchResponse = { pools?: PoolResult[]; message?: string; limitation?: string; error?: string };
+type CexMarket = { exchange: string; exchangeId: string; pair: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
+type CexResponse = { markets?: CexMarket[]; message?: string; error?: string };
 
 const usd = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 0.01 ? 8 : value < 1 ? 5 : 3,
@@ -24,6 +26,29 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [searched, setSearched] = useState(false);
+  const [selectedCex, setSelectedCex] = useState<PoolResult | null>(null);
+  const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
+  const [cexLoading, setCexLoading] = useState(false);
+  const [cexError, setCexError] = useState('');
+  const [cexMessage, setCexMessage] = useState('');
+
+  async function loadCexMarkets(pool: PoolResult) {
+    if (!pool.coingeckoId) return;
+    if (selectedCex?.mint === pool.mint) {
+      setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage('');
+      return;
+    }
+    setSelectedCex(pool); setCexMarkets([]); setCexError(''); setCexMessage(''); setCexLoading(true);
+    try {
+      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId), { cache: 'no-store' });
+      const data: CexResponse = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
+      setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
+      setCexMessage(data.message || '');
+    } catch (cause) {
+      setCexError(cause instanceof Error ? cause.message : 'Could not load exchange markets.');
+    } finally { setCexLoading(false); }
+  }
 
   async function search(event: FormEvent) {
     event.preventDefault();
@@ -55,8 +80,22 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <div className="asset-discovery-identity"><span className="asset-placeholder">{pool.symbol.slice(0, 2) || '◎'}</span><span><strong>{pool.name} ({pool.symbol})</strong><small>{pool.dex || 'Solana DEX'} · {pool.poolName || pool.poolAddress.slice(0, 8)}</small></span></div>
         <div className="asset-discovery-metric"><small>PRICE USD</small><strong>{pool.priceUsd > 0 ? usd(pool.priceUsd) : '—'}</strong></div>
         <div className="asset-discovery-metric"><small>LIQUIDITY</small><strong>{compact(pool.liquidityUsd)}</strong></div>
-        <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(pool.mint)}>Scan this mint ↗</button>
+        <div className="asset-row-actions">
+          <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(pool.mint)}>Scan this mint ↗</button>
+          {pool.coingeckoId && <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(pool)}>{selectedCex?.mint === pool.mint ? 'Hide CEX' : 'CEX markets'}</button>}
+        </div>
       </article>)}
+    </div>}
+    {selectedCex && <div className="cex-market-panel">
+      <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
+      {cexLoading && <div className="spread-empty">Loading exchange tickers…</div>}
+      {cexError && <div className="spread-empty error-text">{cexError}</div>}
+      {!cexLoading && !cexError && cexMarkets.length === 0 && <div className="spread-empty">{cexMessage || 'No matching centralized-exchange markets were returned.'}</div>}
+      {cexMarkets.length > 0 && <div className="cex-market-list">{cexMarkets.map((market, index) => <div className="cex-market-row" key={market.exchangeId + market.pair + index}>
+        <strong>{market.exchange}</strong><span>{market.pair}</span><b>{usd(market.priceUsd)}</b><small>{compact(market.volume24hUsd)} 24h vol</small>
+        {market.tradeUrl ? <a href={market.tradeUrl} target="_blank" rel="noreferrer">Open ↗</a> : <span>—</span>}
+      </div>)}</div>}
+      <p className="fine-print">Exchange tickers are matched to the CoinGecko token ID. They do not establish Solana deposit or withdrawal support.</p>
     </div>}
     <p className="fine-print">Results are indexed Solana liquidity pools, not a complete registry of every token mint. A token without an indexed pool may not appear. Pool prices and liquidity are indicative and are not executable quotes.</p>
   </section>;
