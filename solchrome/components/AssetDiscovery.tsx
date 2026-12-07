@@ -29,7 +29,8 @@ type DiscoveryResponse = {
 };
 type CexMarket = { exchange: string; exchangeId: string; pair: string; baseAsset: string; targetAsset: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
 type CrossVenue = { buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number; grossSpreadUsdPerToken: number; grossSpreadPct: number; dexLiquidityUsd: number; dexVolume24hUsd: number; cexVolume24hUsd: number; cexTrustScore: string; classification: string };
-type CexResponse = { markets?: CexMarket[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; limitation?: string; error?: string };
+type OrderBook = { exchange: string; exchangeId: string; pair: string; quoteAsset: string; bestBid: number; bestAsk: number; spreadPct: number; bidDepthQuote: number; askDepthQuote: number; levels: number; fetchedAt: string };
+type CexResponse = { markets?: CexMarket[]; orderBooks?: OrderBook[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; limitation?: string; error?: string };
 
 const money = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2,
@@ -47,6 +48,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
   const [message, setMessage] = useState('');
   const [selectedCex, setSelectedCex] = useState<SolanaAsset | null>(null);
   const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
+  const [orderBooks, setOrderBooks] = useState<OrderBook[]>([]);
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
@@ -76,15 +78,16 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
 
   async function loadCexMarkets(asset: SolanaAsset) {
     if (selectedCex?.id === asset.id) {
-      setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]);
+      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]);
       return;
     }
-    setSelectedCex(asset); setCexMarkets([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
+    setSelectedCex(asset); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
       const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id) + '&mint=' + encodeURIComponent(asset.mint), { cache: 'no-store' });
       const data: CexResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
+      setOrderBooks(Array.isArray(data.orderBooks) ? data.orderBooks : []);
       setCrossVenue(data.crossVenue || null);
       setCexWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setCexMessage(data.message || '');
@@ -157,6 +160,14 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
             {market.tradeUrl ? <a href={market.tradeUrl} target="_blank" rel="noreferrer">Open ↗</a> : <span>—</span>}
             {market.exchangeId === 'binance' && (market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() || market.targetAsset.toUpperCase() === selectedCex.symbol.toUpperCase()) && <BinanceNetworkCheck coin={market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() ? market.baseAsset : market.targetAsset} mint={selectedCex.mint} />}
           </div>
+        </div>)}
+      </div>}
+      {orderBooks.length > 0 && <div className="cex-market-list">
+        <div className="eyebrow search-result-label">LIVE PUBLIC ORDER-BOOK SNAPSHOTS</div>
+        {orderBooks.map(book => <div className="cex-market-row" key={book.exchangeId + book.pair + '-depth'}>
+          <strong>{book.exchange} · {book.pair}</strong><span>Bid {book.bestBid.toLocaleString()} / Ask {book.bestAsk.toLocaleString()} ${book.quoteAsset}</span>
+          <b>{book.spreadPct.toFixed(3)}% spread</b>
+          <small>Top ${book.levels} levels · bid depth ${book.bidDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${book.quoteAsset} · ask depth ${book.askDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${book.quoteAsset}</small>
         </div>)}
       </div>}
       <p className="fine-print">CEX tickers are matched to the CoinGecko asset ID, not proof of Solana-network deposit or withdrawal support. Verify the exchange's asset and network before considering any transfer.</p>
