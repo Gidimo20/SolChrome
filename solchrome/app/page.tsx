@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { VersionedTransaction } from '@solana/web3.js';
 import MarketScanner from '@/components/MarketScanner';
+import AssetDiscovery from '@/components/AssetDiscovery';
 import RiskReport from '@/components/RiskReport';
 import SolChart from '@/components/SolChart';
 import ApiStatus from '@/components/ApiStatus';
@@ -27,6 +28,7 @@ export default function Home() {
   const [lastUpdated, setLastUpdated] = useState('Waiting for data');
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('Overview');
+  const [selectedMarketMint, setSelectedMarketMint] = useState('');
   const [mint, setMint] = useState('');
   const [risk, setRisk] = useState<any>(null);
   const [riskLoading, setRiskLoading] = useState(false);
@@ -181,7 +183,8 @@ export default function Home() {
         </section>
 
         <SolChart />
-        <MarketScanner />
+        <AssetDiscovery onSelectMint={setSelectedMarketMint} />
+        <MarketScanner selectedMint={selectedMarketMint} />
 
         <section className="two-col">
           <article className="panel scanner-panel"><div className="panel-head"><div><div className="eyebrow">M · ARBITRAGE SCANNER</div><h2>Spread opportunities</h2><p>Potential buy-low / sell-high routes.</p></div><span className="module-letter">M</span></div><div className="scanner-method"><div className="empty-icon">⌁</div><strong>Indicative spread detection is live</strong><p>The DEX comparison above identifies the cheapest and most expensive qualifying pools. A spread is not a guaranteed trade: final execution must include pool fees, slippage, price impact, network costs and a fresh Jupiter quote.</p><a href="#markets">Open live DEX comparison →</a><span className="muted-chip">GROSS SPOT SPREAD · NOT NET PROFIT</span></div></article>
