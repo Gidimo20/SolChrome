@@ -20,7 +20,8 @@ type CexMarket = { exchange: string; exchangeId: string; pair: string; baseAsset
 type CrossVenue = { buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number; grossSpreadUsdPerToken: number; grossSpreadPct: number; dexLiquidityUsd: number; dexVolume24hUsd: number; cexVolume24hUsd: number; cexTrustScore: string; classification: string };
 type OrderBook = { exchange: string; exchangeId: string; pair: string; quoteAsset: string; bestBid: number; bestAsk: number; spreadPct: number; bidDepthQuote: number; askDepthQuote: number; levels: number; fetchedAt: string };
 type ExecutionEstimate = { buyExchange: string; sellExchange: string; buyPair: string; sellPair: string; tradeSizeUsd: number; tokenQuantity: number; buyAveragePriceUsd: number; sellAveragePriceUsd: number; buyCostUsd: number; sellProceedsUsd: number; grossProfitUsd: number; grossProfitPct: number; feeBps: number | null; estimatedFeesUsd: number | null; estimatedNetProfitUsd: number | null; feeStatus: 'configured' | 'not_configured'; classification: string };
-type CexResponse = { markets?: CexMarket[]; orderBooks?: OrderBook[]; crossVenue?: CrossVenue | null; executionEstimate?: ExecutionEstimate | null; warnings?: string[]; message?: string; error?: string };
+type DexCexEstimate = { direction: 'JUPITER_BUY_CEX_SELL' | 'CEX_BUY_JUPITER_SELL'; buyVenue: string; sellVenue: string; cexPair: string; tradeSizeUsd: number; tokenQuantity: number; buyCostUsd: number; sellProceedsUsd: number; grossProfitUsd: number; grossProfitPct: number; cexFeeBps: number | null; estimatedCexFeeUsd: number | null; estimatedNetProfitUsd: number | null; jupiterPriceImpactPct: number | null; classification: string };
+type CexResponse = { markets?: CexMarket[]; orderBooks?: OrderBook[]; crossVenue?: CrossVenue | null; executionEstimate?: ExecutionEstimate | null; dexCexEstimate?: DexCexEstimate | null; warnings?: string[]; message?: string; error?: string };
 
 const usd = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 0.01 ? 8 : value < 1 ? 5 : 3,
@@ -145,6 +146,15 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <small>Buy cost {usd(executionEstimate.buyCostUsd)} · sell proceeds {usd(executionEstimate.sellProceedsUsd)} · gross {usd(executionEstimate.grossProfitUsd)} ({executionEstimate.grossProfitPct.toFixed(3)}%)</small>
         <small>{executionEstimate.feeStatus === 'configured' ? 'Estimated CEX taker fees: ' + usd(executionEstimate.estimatedFeesUsd || 0) + ' at ' + executionEstimate.feeBps + ' bps per side.' : 'CEX fee assumption not configured; this is gross P&L before fees.'}</small>
         <small>Depth-based snapshot estimate only. Excludes transfers, latency, network availability, taxes and unfilled-order risk.</small>
+      </div>}
+      {dexCexEstimate && <div className="cross-venue-spread">
+        <span>JUPITER DEX ↔ CEX QUOTE ESTIMATE · ${dexCexEstimate.tradeSizeUsd.toLocaleString()} NOTIONAL</span>
+        <strong>{dexCexEstimate.estimatedNetProfitUsd !== null ? usd(dexCexEstimate.estimatedNetProfitUsd) : usd(dexCexEstimate.grossProfitUsd)} {dexCexEstimate.estimatedNetProfitUsd !== null ? 'estimated after configured CEX fee' : 'gross before CEX fees'}</strong>
+        <div>BUY {dexCexEstimate.buyVenue} · SELL {dexCexEstimate.sellVenue}</div>
+        <small>{dexCexEstimate.tokenQuantity.toLocaleString(undefined, { maximumFractionDigits: 8 })} tokens · {dexCexEstimate.cexPair}</small>
+        <small>Buy cost {usd(dexCexEstimate.buyCostUsd)} · sell proceeds {usd(dexCexEstimate.sellProceedsUsd)} · gross {usd(dexCexEstimate.grossProfitUsd)} ({dexCexEstimate.grossProfitPct.toFixed(3)}%)</small>
+        <small>{dexCexEstimate.estimatedCexFeeUsd !== null ? 'Estimated CEX fee: ' + usd(dexCexEstimate.estimatedCexFeeUsd) + ' at ' + dexCexEstimate.cexFeeBps + ' bps on the CEX leg.' : 'CEX fee assumption not configured; displayed P&L is gross before CEX fees.'}</small>
+        <small>{dexCexEstimate.jupiterPriceImpactPct !== null ? 'Jupiter quoted price impact: ' + dexCexEstimate.jupiterPriceImpactPct.toFixed(4) + '%.' : 'Jupiter quote returned no price-impact field.'} Jupiter route quote + CEX order-book snapshot; excludes wallet/priority fees, transfers, latency and network availability.</small>
       </div>}
       {cexWarnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
       {cexError && <div className="spread-empty error-text">{cexError}</div>}
