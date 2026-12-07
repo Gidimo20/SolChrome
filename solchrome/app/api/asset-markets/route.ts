@@ -120,7 +120,7 @@ function summarizeBook(market: CexMarket, bids: unknown[][], asks: unknown[][]):
   if (!bidLevels.length || !askLevels.length) return null;
   const bestBid = Math.max(...bidLevels.map(level => level.price));
   const bestAsk = Math.min(...askLevels.map(level => level.price));
-  if (bestBid <= 0 || bestAsk <= 0) return null;
+  if (bestBid <= 0 || bestAsk <= 0 || bestBid > bestAsk) return null;
   return {
     exchange: market.exchange, exchangeId: market.exchangeId, pair: market.pair, quoteAsset: market.targetAsset,
     bestBid, bestAsk, spreadPct: ((bestAsk - bestBid) / ((bestAsk + bestBid) / 2)) * 100,
@@ -171,8 +171,10 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
 
 async function getOrderBooks(markets: CexMarket[]): Promise<OrderBook[]> {
   const selected = new Map<string, CexMarket>();
+  const supportedQuotes = new Set(['USD', 'USDT', 'USDC', 'FDUSD', 'BUSD']);
   for (const market of markets) {
-    if (!selected.has(market.exchangeId) && market.trustScore === 'green') selected.set(market.exchangeId, market);
+    if (!selected.has(market.exchangeId) && market.trustScore === 'green'
+      && supportedQuotes.has(market.targetAsset.toUpperCase())) selected.set(market.exchangeId, market);
   }
   const results = await Promise.all([...selected.values()].map(fetchOrderBook));
   return results.filter((item): item is OrderBook => item !== null);
