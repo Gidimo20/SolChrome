@@ -64,6 +64,8 @@ export default function ArbitrageMonitor({
   const [error, setError] = useState('');
   const [history, setHistory] = useState<Array<{ at: string; label: string }>>([]);
   const [monitorStatus, setMonitorStatus] = useState('Waiting for first refresh');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState('');
   const wasAboveThreshold = useRef(false);
 
   const currentSnapshot = useMemo<Snapshot>(() => ({
@@ -85,6 +87,22 @@ export default function ArbitrageMonitor({
     !available.length ? (monitorStatus === 'Waiting for first refresh' ? initialStatus : monitorStatus) :
     !bestNet ? 'Net profitability unverified' :
     above ? 'Above minimum profit' : 'Below minimum profit';
+
+  async function enableBrowserAlerts() {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotificationMessage('Browser notifications are not supported here.');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationsEnabled(permission === 'granted');
+      setNotificationMessage(permission === 'granted'
+        ? 'Browser alerts enabled for new above-threshold opportunities.'
+        : 'Browser notification permission was not granted.');
+    } catch {
+      setNotificationMessage('Could not enable browser notifications.');
+    }
+  }
 
   useEffect(() => {
     setSnapshot({});
@@ -126,6 +144,14 @@ export default function ArbitrageMonitor({
           !nextCandidates.length ? 'No route estimate' :
           !net ? 'Net profitability unverified' :
           nowAbove ? 'Above threshold' : 'Below threshold';
+        if (nowAbove && !wasAboveThreshold.current && notificationsEnabled
+          && typeof window !== 'undefined' && 'Notification' in window
+          && Notification.permission === 'granted' && net) {
+          new Notification('SolChrome: arbitrage threshold reached', {
+            body: net.source + ' · estimated net ' + usd(net.net || 0)
+              + ' at ' + usd(tradeSizeUsd) + ' notional',
+          });
+        }
         wasAboveThreshold.current = nowAbove;
         setMonitorStatus(label);
         setSnapshot(next);
@@ -148,6 +174,12 @@ export default function ArbitrageMonitor({
     <div className="arbitrage-monitor-head">
       <div><span className="eyebrow">AUTOMATED SNAPSHOT MONITOR</span><strong>Arbitrage opportunity monitor</strong></div>
       <span className={above ? 'monitor-status monitor-active' : 'monitor-status'}>{status}</span>
+    </div>
+    <div className="monitor-alert-controls">
+      <button type="button" onClick={enableBrowserAlerts} disabled={notificationsEnabled}>
+        {notificationsEnabled ? 'Browser alerts enabled' : 'Enable browser alerts'}
+      </button>
+      {notificationMessage && <small>{notificationMessage}</small>}
     </div>
     <div className="monitor-controls">
       <label>MINIMUM NET PROFIT (USD)
