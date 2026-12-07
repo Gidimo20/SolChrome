@@ -49,16 +49,18 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [cexMessage, setCexMessage] = useState('');
   const [crossVenue, setCrossVenue] = useState<CrossVenue | null>(null);
   const [cexWarnings, setCexWarnings] = useState<string[]>([]);
+  const [tradeSizeInput, setTradeSizeInput] = useState('1000');
+  const [tradeSizeError, setTradeSizeError] = useState('');
 
-  async function loadCexMarkets(pool: CexLookup) {
+  async function loadCexMarkets(pool: CexLookup, sizeUsd = 1000, force = false) {
     if (!pool.coingeckoId) return;
-    if (selectedCex?.mint === pool.mint) {
+    if (selectedCex?.mint === pool.mint && !force) {
       setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setDexCexEstimate(null); setCexWarnings([]);
       return;
     }
     setSelectedCex(pool); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
-      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId) + '&mint=' + encodeURIComponent(pool.mint) + '&symbol=' + encodeURIComponent(pool.symbol) + '&tradeSizeUsd=1000', { cache: 'no-store' });
+      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId) + '&mint=' + encodeURIComponent(pool.mint) + '&symbol=' + encodeURIComponent(pool.symbol) + '&tradeSizeUsd=' + encodeURIComponent(String(sizeUsd)), { cache: 'no-store' });
       const data: CexResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
@@ -133,6 +135,21 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
     {warnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
     {selectedCex && <div className="cex-market-panel">
       <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
+      <form className="trade-size-control" onSubmit={event => {
+        event.preventDefault();
+        const size = Number(tradeSizeInput);
+        if (!Number.isFinite(size) || size < 10 || size > 100000) {
+          setTradeSizeError('Enter a trade size between $10 and $100,000.');
+          return;
+        }
+        setTradeSizeError('');
+        loadCexMarkets(selectedCex, size, true);
+      }}>
+        <label htmlFor="search-trade-size">SIMULATED TRADE SIZE (USD)</label>
+        <div><span>$</span><input id="search-trade-size" type="number" min="10" max="100000" step="10" value={tradeSizeInput} onChange={event => setTradeSizeInput(event.target.value)} /><button type="submit" disabled={cexLoading}> {cexLoading ? 'Updating…' : 'Recalculate'} </button></div>
+        <small>Applies to CEX depth and Jupiter DEX↔CEX quote estimates. Range: $10–$100,000.</small>
+        {tradeSizeError && <small className="error-text">{tradeSizeError}</small>}
+      </form>
       {cexLoading && <div className="spread-empty">Loading exchange tickers and Solana pool comparison…</div>}
       {crossVenue && <div className="cross-venue-spread">
         <span>INDICATIVE CROSS-VENUE SPREAD</span><strong>{crossVenue.grossSpreadPct.toFixed(3)}%</strong>
