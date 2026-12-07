@@ -128,30 +128,32 @@ export async function GET(request: NextRequest) {
     mint && dexResult.status === 'rejected' ? 'Solana DEX pool data could not be loaded from CoinGecko.' : '',
   ].filter(Boolean);
 
-  const deepestDex = dexMarkets.find(market => market.liquidityUsd >= 10000 && market.volume24hUsd >= 1000);
-  const crossVenue = deepestDex
-    ? markets
-      .filter(market => market.volume24hUsd >= 1000)
-      .map(market => {
-        const cexIsHigher = market.priceUsd > deepestDex.priceUsd;
-        const buyPriceUsd = Math.min(market.priceUsd, deepestDex.priceUsd);
-        const sellPriceUsd = Math.max(market.priceUsd, deepestDex.priceUsd);
-        return {
-          buyVenue: cexIsHigher ? 'Solana DEX · ' + deepestDex.exchange : market.exchange,
-          sellVenue: cexIsHigher ? market.exchange : 'Solana DEX · ' + deepestDex.exchange,
-          buyPriceUsd, sellPriceUsd,
-          grossSpreadUsdPerToken: sellPriceUsd - buyPriceUsd,
-          grossSpreadPct: buyPriceUsd > 0 ? ((sellPriceUsd - buyPriceUsd) / buyPriceUsd) * 100 : 0,
-          dexLiquidityUsd: deepestDex.liquidityUsd,
-          dexVolume24hUsd: deepestDex.volume24hUsd,
-          cexVolume24hUsd: market.volume24hUsd,
-          cexTrustScore: market.trustScore,
-          classification: 'INDICATIVE_LAST_TRADE_SPREAD',
-        };
-      })
-      .filter(item => item.grossSpreadPct > 0)
-      .sort((a, b) => b.grossSpreadPct - a.grossSpreadPct)[0] || null
-    : null;
+  const eligibleDexMarkets = dexMarkets.filter(market =>
+    market.liquidityUsd >= 10000 && market.volume24hUsd >= 1000,
+  );
+  const eligibleCexMarkets = markets.filter(market =>
+    market.volume24hUsd >= 1000 && market.trustScore === 'green',
+  );
+  const crossVenue = eligibleDexMarkets
+    .flatMap(dex => eligibleCexMarkets.map(market => {
+      const cexIsHigher = market.priceUsd > dex.priceUsd;
+      const buyPriceUsd = Math.min(market.priceUsd, dex.priceUsd);
+      const sellPriceUsd = Math.max(market.priceUsd, dex.priceUsd);
+      return {
+        buyVenue: cexIsHigher ? 'Solana DEX · ' + dex.exchange : market.exchange,
+        sellVenue: cexIsHigher ? market.exchange : 'Solana DEX · ' + dex.exchange,
+        buyPriceUsd, sellPriceUsd,
+        grossSpreadUsdPerToken: sellPriceUsd - buyPriceUsd,
+        grossSpreadPct: buyPriceUsd > 0 ? ((sellPriceUsd - buyPriceUsd) / buyPriceUsd) * 100 : 0,
+        dexLiquidityUsd: dex.liquidityUsd,
+        dexVolume24hUsd: dex.volume24hUsd,
+        cexVolume24hUsd: market.volume24hUsd,
+        cexTrustScore: market.trustScore,
+        classification: 'INDICATIVE_LAST_TRADE_SPREAD',
+      };
+    }))
+    .filter(item => item.grossSpreadPct > 0)
+    .sort((a, b) => b.grossSpreadPct - a.grossSpreadPct)[0] || null;
 
   return NextResponse.json({
     coinId, mint: mint || null,
