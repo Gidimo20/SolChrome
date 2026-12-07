@@ -1,35 +1,66 @@
 # SolChrome
 
-**Find Arbitrage. Follow Whales. Trade Smarter.**
+**Discover Solana assets. Compare markets. Monitor arbitrage conditions.**
 
-SolChrome is a Solana market-intelligence web application for traders who want a clearer view of fragmented DEX liquidity. It brings CoinGecko market data, indicative cross-venue spreads, large configured-wallet transfers, token-risk reports, Jupiter swap execution and a shared market chat into one dashboard.
+SolChrome is a Solana multi-asset market-discovery and arbitrage-analysis dashboard. It combines CoinGecko asset discovery and market intelligence, Solana DEX pool data, Jupiter swap-route quotes, and centralized-exchange order-book snapshots to help users investigate price differences across venues.
 
-> Built for the CoinGecko × Superteam Long Tail Hackathon — Trading and Financial Markets track.
+The application is designed for research and market monitoring. It does not promise risk-free profit, guarantee that displayed opportunities can be executed, or trade automatically.
 
-## What it does
+## What the current build includes
 
-| Module | Purpose | Integration |
-|---|---|---|
-| **G — DEX Comparison** | Compare the highest-liquidity pool price across Solana DEX venues | DexScreener |
-| **M — Arbitrage Scanner** | Highlight indicative buy-low / sell-high spot spreads | Derived from indexed pool prices |
-| **J — Whale Alerts** | Surface large SOL transfers from configured wallets | Helius Enhanced Transactions |
-| **Swap** | Request a route, connect a wallet, sign and execute a swap | Jupiter Swap API V2 |
-| **Token Safety** | Inspect token risk indicators and authorities | RugCheck |
-| **Market Overview** | SOL/USD reference price and 24-hour history | CoinGecko |
-| **Trending Assets + Market Briefings** | CoinGecko trending search and external RSS headlines | CoinGecko + RSS |
-| **Community Chat** | Share market commentary and react to messages | Supabase |
+| Module | What it does |
+|---|---|
+| **Solana token search** | Search indexed Solana assets by token name, ticker, or mint address. |
+| **Tokenized stocks and RWAs** | Discover issuer-specific Solana mints from CoinGecko's RWA catalogue where explicit Solana contract mappings are available. |
+| **Market and venue comparison** | Review indexed Solana pool data and supported CEX market tickers for a selected asset. |
+| **CEX order-book analysis** | Fetch public order-book snapshots from Binance, OKX, Bybit, and Coinbase where a matching market is available. |
+| **Depth-based CEX estimates** | Simulate a selected trade size across visible asks and bids on different exchanges. |
+| **Jupiter DEX↔CEX estimates** | Compare Jupiter swap-route quotes with CEX order-book depth in both directions when token metadata and routes are available. |
+| **Selected-asset monitor** | Periodically refresh estimates for the selected asset and flag changes against a configurable net-profit threshold. |
+| **Five-asset watchlist** | Monitor up to five user-selected assets with configurable trade size, scan interval, and threshold. |
+| **Market-wide opportunity radar** | Discover a bounded set of CoinGecko-led Solana candidates and analyze qualifying assets using the existing market estimators. |
+| **Binance network verification** | Check whether a token mint matches a Binance Solana network contract mapping, when optional read-only credentials are configured. |
+| **DEX comparison and spread scanner** | Compare indexed Solana DEX pools and show indicative spot-price differences. |
+| **Jupiter swaps** | Request swap orders and, after wallet review and approval, submit signed transactions through Jupiter's execution flow. |
+| **Whale alerts** | Monitor large SOL transfers from operator-configured wallet addresses using Helius. |
+| **Token safety** | Display available RugCheck risk indicators and authority information. |
+| **Market overview and community** | Show CoinGecko market context, RSS headlines, and shared community chat when configured. |
 
-## Important accuracy notes
+## Data providers and responsibilities
 
-- A displayed DEX spread is an **indicative spot-price difference**, not guaranteed arbitrage or net profit. The current scanner does not deduct all pool fees, price impact, slippage, priority fees or transaction costs.
-- Jupiter is a swap aggregator, not a standalone liquidity pool. Its quote is shown separately from pool comparisons.
-- Whale Alerts currently monitors addresses explicitly configured by the operator. A large SOL transfer is not automatically a token buy or sell.
-- RugCheck results are risk indicators, not a guarantee that a token is safe.
-- Swaps are only executed after the user reviews the order and signs it in their own wallet. SolChrome does not store wallet private keys.
+| Provider | Responsibility |
+|---|---|
+| **CoinGecko** | Primary asset discovery, RWA catalogue, market data, trending assets, indexed Solana pools, and indexed CEX tickers. |
+| **Jupiter** | Solana swap-route quotes and managed swap execution. |
+| **Binance, OKX, Bybit, Coinbase** | Public CEX order-book snapshots for supported spot markets. |
+| **DexScreener** | Supporting indexed Solana DEX pair data for the DEX comparison module. |
+| **Helius** | Enhanced transaction data for configured wallet monitoring. |
+| **RugCheck** | Token risk reports and authority indicators. |
+| **Supabase** | Shared community chat and reactions. |
+| **RSS feeds** | External market headlines. |
 
-## Run the app
+CoinGecko is the primary discovery and market-intelligence provider. Jupiter is used for Solana swap-route quotes, while direct public exchange APIs provide order-book snapshots. SolChrome combines these independent data sources; it does not operate as an exchange or a full-chain mint crawler.
+
+## How the arbitrage estimates should be interpreted
+
+SolChrome provides several levels of market comparison:
+
+- **Indicative spot spread:** compares indexed market or pool prices. It is not an executable quote.
+- **CEX order-book depth estimate:** simulates buying through visible asks and selling through visible bids for a selected notional.
+- **Jupiter DEX↔CEX estimate:** uses a Jupiter route quote on the Solana leg and a CEX order-book snapshot on the exchange leg.
+- **Net estimate:** only calculated when the configured CEX taker-fee assumption is available. Without it, the app labels results as gross or net-profit unverified.
+
+Even depth-based estimates are not guaranteed fills. Provider snapshots may be cached or captured at different times. Estimates may exclude or incompletely account for transfer and withdrawal costs, deposit eligibility, network delays, wallet and priority fees, taxes, exchange-specific fee tiers, latency, price movement, and partial fills. Stablecoin quote assets are treated as USD-equivalent for comparison.
+
+The opportunity radar checks a bounded set of trending and RWA-derived candidates with indexed Solana pool data. It is not a complete scan of every Solana mint. The watchlist is user-curated and currently holds up to five assets in the browser session.
+
+**SolChrome does not automatically place arbitrage orders.** A Jupiter swap is a separate user-initiated action that requires the user to review the order and sign the transaction with their own wallet.
+
+## Run locally
 
 The Next.js application lives in [`solchrome/`](./solchrome).
+
+Requirements: Node.js 20.9 or later.
 
 ```bash
 cd solchrome
@@ -38,33 +69,57 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Use Node.js 20.9 or later. Run `npm run typecheck` and `npm run build` before deployment.
+Useful validation commands:
 
-## API credentials
+```bash
+npm test
+npm run typecheck
+npm run build
+```
 
-Set these in `solchrome/.env.local` locally or in your hosting provider's secret manager:
+## Environment configuration
 
-| Variable | Used for |
+Add credentials to `solchrome/.env.local` for local development or to your hosting provider's secret manager.
+
+| Variable | Purpose |
 |---|---|
-| `COINGECKO_PRO_API_KEY` | Primary CoinGecko Pro API authentication |
-| `COINGECKO_DEMO_API_KEY` | Primary CoinGecko Demo API authentication |
-| `HELIUS_API_KEY` | Enhanced transaction history |
-| `HELIUS_WHALE_WALLETS` | Comma-separated monitored Solana wallet addresses |
-| `WHALE_MIN_USD` | Minimum estimated gross SOL transfer value (default: 10,000) |
-| `JUPITER_API_KEY` | Jupiter swap order execution |
-| `SUPABASE_URL` | Shared community chat |
-| `SUPABASE_ANON_KEY` | Public shared chat and reactions |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only news bot publishing; never expose to the browser |
+| `COINGECKO_PRO_API_KEY` | Optional CoinGecko Pro authentication; takes precedence over Demo. |
+| `COINGECKO_DEMO_API_KEY` | Optional CoinGecko Demo authentication. |
+| `JUPITER_API_KEY` | Jupiter API access for swap order/execution functionality. |
+| `BINANCE_API_KEY` | Optional server-side Binance read access for Solana network verification. |
+| `BINANCE_API_SECRET` | Optional server-side Binance signing secret for network verification. |
+| `SOLCHROME_CEX_TAKER_FEE_BPS` | Assumed CEX taker fee in basis points per side (for example, `10` means 0.10%). Configure only an accurate fee assumption; leave blank for gross-only estimates. |
+| `HELIUS_API_KEY` | Helius Enhanced Transactions access. |
+| `HELIUS_WHALE_WALLETS` | Comma-separated wallet addresses to monitor; not automatic whale discovery. |
+| `WHALE_MIN_USD` | Minimum estimated gross SOL transfer value for whale alerts. |
+| `SUPABASE_URL` | Supabase project URL for community chat. |
+| `SUPABASE_ANON_KEY` | Supabase public/anon key for chat and reactions. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used for news briefing publication. Never expose this key in browser code. |
 
-Configure either the CoinGecko Pro or Demo key. If both are present, Pro takes precedence. CoinGecko remains the primary source; a missing key may fall back to its public endpoint with stricter limits. DexScreener and RugCheck are supporting integrations and do not replace CoinGecko market data.
+CoinGecko credentials are recommended for reliable use within the provider's plan limits. Public endpoints may be attempted when no key is configured, subject to stricter limits. Binance credentials are optional and should be restricted to read-only access: do not enable trading or withdrawal permissions. Public CEX order-book endpoints do not require exchange API keys.
 
-Never commit real API credentials or expose server-only keys in client-side code.
+Never commit real credentials or expose server-only secrets through a `NEXT_PUBLIC_` variable.
 
-## Project structure
+## Repository structure
 
-- `solchrome/app/` — Next.js pages and server API routes
-- `solchrome/components/` — dashboard and feature components
-- `solchrome/lib/` — provider and shared utility helpers
-- `.github/workflows/solchrome-ci.yml` — TypeScript and production-build checks
+- `solchrome/app/` — Next.js pages and server API routes.
+- `solchrome/components/` — dashboard, discovery, monitoring, and analysis components.
+- `solchrome/lib/` — shared provider and utility modules.
+- `.github/workflows/solchrome-ci.yml` — automated unit-test, TypeScript, and production-build checks.
 
-See [the application README](./solchrome/README.md) for API routes, setup details, provider behavior and the production checklist.
+See the [application README](./solchrome/README.md) for detailed endpoint behavior, provider handling, feature limitations, and the production checklist.
+
+## Current limitations and production considerations
+
+- Discovery is bounded by CoinGecko's indexed assets, trending data, RWA catalogue, and available Solana pool mappings; it is not an exhaustive on-chain token crawler.
+- Not every asset has a supported CEX market, order book, CoinGecko token ID, or usable Jupiter route.
+- The selected-asset monitor, watchlist, and market radar use periodic polling rather than synchronized WebSocket market feeds.
+- Browser watchlist state is not a persistent server-side portfolio.
+- A CoinGecko ticker or CEX order book does not establish that a particular token can be deposited or withdrawn through Solana. Binance network verification is a separate check and is only available when configured.
+- Tokenized stocks and other RWAs are issuer-specific token representations; they should not be assumed to confer direct ownership of an underlying security.
+- Token-risk reports are indicators, not guarantees of safety.
+- Public API endpoints should be protected with suitable rate limiting, monitoring, and operational controls before unrestricted production exposure.
+
+## Disclaimer
+
+SolChrome is experimental market research software. It is not financial, investment, legal, or tax advice. Market data and estimates can be incomplete, delayed, or unavailable. Always independently verify token identity, venue support, fees, liquidity, transfer eligibility, and transaction details before taking action. Trading digital assets involves substantial risk.
