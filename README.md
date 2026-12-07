@@ -10,12 +10,12 @@ SolChrome is a Solana market-intelligence web application for traders who want a
 
 | Module | Purpose | Integration |
 |---|---|---|
-| **G — DEX Comparison** | Compare the highest-liquidity pool price across Solana DEX venues | Birdeye Markets with DexScreener fallback |
+| **G — DEX Comparison** | Compare the highest-liquidity pool price across Solana DEX venues | DexScreener |
 | **M — Arbitrage Scanner** | Highlight indicative buy-low / sell-high spot spreads | Derived from indexed pool prices |
 | **J — Whale Alerts** | Surface large SOL transfers from configured wallets | Helius Enhanced Transactions |
 | **Swap** | Request a route, connect a wallet, sign and execute a swap | Jupiter Swap API V2 |
 | **Token Safety** | Inspect token risk indicators and authorities | RugCheck |
-| **Market Overview** | SOL/USD reference price and 24-hour history | Birdeye with CoinGecko fallback |
+| **Market Overview** | SOL/USD reference price and 24-hour history | CoinGecko |
 | **Trending Assets** | View trending search assets | CoinGecko |
 
 ## Important accuracy notes
@@ -45,12 +45,13 @@ Set these in `solchrome/.env.local` locally or in your hosting provider's secret
 
 | Variable | Used for |
 |---|---|
-| `BIRDEYE_API_KEY` | SOL price and token price history |
 | `COINGECKO_PRO_API_KEY` | CoinGecko Pro fallback and trending data (optional) |
 | `HELIUS_API_KEY` | Enhanced transaction history |
 | `HELIUS_WHALE_WALLETS` | Comma-separated monitored Solana wallet addresses |
 | `WHALE_MIN_USD` | Minimum estimated gross SOL transfer value (default: 10,000) |
 | `JUPITER_API_KEY` | Jupiter swap order execution; recommended for quote rate limits too |
+| `SUPABASE_URL` | Shared community chat |
+| `SUPABASE_ANON_KEY` | Shared community chat and reactions |
 
 DexScreener and RugCheck endpoints are currently used without API keys. Never commit real API credentials.
 

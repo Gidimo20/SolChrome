@@ -6,12 +6,13 @@ type ProviderValue = boolean | string;
 type Health = { status?: string; timestamp?: string; providers?: Record<string, ProviderValue> };
 
 const labels: Record<string,string> = {
-  birdeye: 'Birdeye Data API',
   coingeckoPro: 'CoinGecko (Pro or public fallback)',
   helius: 'Helius wallet monitoring',
   jupiterExecution: 'Jupiter swap execution',
   dexScreener: 'DexScreener market fallback',
   rugCheck: 'RugCheck token reports',
+  sharedChat: 'Supabase shared chat',
+  newsBot: 'CoinGecko and RSS news bot',
 };
 
 export default function ApiStatus() {

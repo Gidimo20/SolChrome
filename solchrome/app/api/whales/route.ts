@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSolPrice, getBirdeyeTokenPrice } from '@/lib/birdeye';
+import { getCoinGeckoSolPrice } from '@/lib/coingecko';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export async function GET() {
   if (!wallets.length) return NextResponse.json({ alerts: [], message: 'Add comma-separated wallet addresses to HELIUS_WHALE_WALLETS.' });
 
   let solUsd = 0;
-  try { solUsd = (await getSolPrice()).price; } catch { /* report SOL quantities without a USD estimate */ }
+  try { solUsd = await getCoinGeckoSolPrice(); } catch { /* report SOL quantities without a USD estimate */ }
   const configuredThreshold = Number(process.env.WHALE_MIN_USD || 10000);
   const minimumUsd = Number.isFinite(configuredThreshold) ? Math.max(0, configuredThreshold) : 10000;
 
@@ -36,15 +36,6 @@ export async function GET() {
   }));
 
   const rows = results.flat();
-  const tokenMints = [...new Set(rows.flatMap(({ wallet, tx }) => (tx.tokenTransfers || [])
-    .filter(t => t.fromUserAccount === wallet || t.toUserAccount === wallet)
-    .map(t => t.mint).filter((mint): mint is string => Boolean(mint))))].slice(0, 30);
-  const tokenPrices = new Map<string, number>();
-  if (process.env.BIRDEYE_API_KEY && tokenMints.length) {
-    const prices = await Promise.all(tokenMints.map(async mint => [mint, await getBirdeyeTokenPrice(mint)] as const));
-    for (const [mint, price] of prices) if (price) tokenPrices.set(mint, price);
-  }
-
   const alerts = rows.map(({ wallet, tx }) => {
     const native = tx.nativeTransfers || [];
     const incomingLamports = native.filter(t => t.toUserAccount === wallet).reduce((sum, t) => sum + Number(t.amount || 0), 0);
@@ -55,9 +46,8 @@ export async function GET() {
     const tokenTransfers = (tx.tokenTransfers || []).filter(t => t.fromUserAccount === wallet || t.toUserAccount === wallet);
     const incomingTokenTransfers = tokenTransfers.filter(t => t.toUserAccount === wallet);
     const outgoingTokenTransfers = tokenTransfers.filter(t => t.fromUserAccount === wallet);
-    const tokenTransferUsd = tokenTransfers.reduce((sum, transfer) => sum + Number(transfer.tokenAmount || 0) * (transfer.mint ? (tokenPrices.get(transfer.mint) || 0) : 0), 0);
     const solTransferUsd = grossSol * solUsd;
-    const estimatedUsd = Math.max(solTransferUsd, tokenTransferUsd);
+    const estimatedUsd = solTransferUsd;
     let direction = incomingSol > outgoingSol ? 'SOL received' : outgoingSol > incomingSol ? 'SOL sent' : 'Token transfer';
     if (String(tx.type).toUpperCase() === 'SWAP') {
       if (incomingTokenTransfers.length && outgoingSol > 0) direction = 'Possible token buy';
@@ -81,6 +71,6 @@ export async function GET() {
 
   const message = alerts.length
     ? 'Large SOL or token transfer activity from configured wallets. “Possible buy/sell” is inferred from parsed swap transfers and is not proof of a trade motive.'
-    : 'No transfers above the configured threshold were found in the latest transactions. Token USD valuation requires BIRDEYE_API_KEY; SOL transfers can use the CoinGecko fallback.';
+    : 'No transfers above the configured threshold were found in the latest transactions. SOL transfers are valued using CoinGecko.';
   return NextResponse.json({ alerts, thresholdUsd: minimumUsd, message }, { headers: { 'Cache-Control': 'no-store' } });
 }

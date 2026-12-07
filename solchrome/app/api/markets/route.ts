@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
-import { getSolPrice } from '@/lib/birdeye';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type Market = {
-  address?: string; source?: string; liquidity?: number; volume24h?: number; volume24hUSD?: number;
-  price?: number | string; priceUsd?: number | string;
-  base?: { address?: string; symbol?: string; name?: string };
-  quote?: { address?: string; symbol?: string; name?: string };
-};
 type DexPair = {
   chainId?: string; dexId?: string; url?: string; pairAddress?: string;
   baseToken?: { address?: string; symbol?: string }; quoteToken?: { address?: string; symbol?: string };
@@ -36,57 +29,6 @@ function makeSpread(markets: Array<{ dex: string; priceUsd: number; liquidityUsd
     buyPairUrl: cheapest.url, sellPairUrl: richest.url,
     classification: 'INDICATIVE_SPOT_SPREAD',
   };
-}
-
-async function getBirdeyeMarkets(mint: string) {
-  const key = process.env.BIRDEYE_API_KEY;
-  if (!key) return null;
-  try {
-    const url = new URL('https://public-api.birdeye.so/defi/v2/markets');
-    url.searchParams.set('address', mint);
-    url.searchParams.set('time_frame', '24h');
-    url.searchParams.set('sort_by', 'liquidity');
-    url.searchParams.set('sort_type', 'desc');
-    url.searchParams.set('offset', '0');
-    url.searchParams.set('limit', '20');
-    const response = await fetch(url, {
-      headers: { 'X-API-KEY': key, 'x-chain': 'solana', accept: 'application/json' },
-      cache: 'no-store', signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) return null;
-    const payload = await response.json();
-    const items: Market[] = Array.isArray(payload?.data?.items) ? payload.data.items : [];
-    let solUsd = 0;
-    if (items.some(item => String(item.quote?.symbol || '').toUpperCase() === 'SOL')) {
-      try { solUsd = (await getSolPrice()).price; } catch { solUsd = 0; }
-    }
-    const byVenue = new Map<string, { dex: string; pairAddress: string; url: string; priceUsd: number; liquidityUsd: number; volume24hUsd: number; baseSymbol: string; quoteSymbol: string; pairCreatedAt: number | null }>();
-    for (const item of items) {
-      if (!item.address || item.base?.address !== mint || !item.source) continue;
-      const quoteSymbol = String(item.quote?.symbol || '').toUpperCase();
-      const rawPrice = Number(item.priceUsd ?? item.price);
-      let priceUsd = rawPrice;
-      if (item.priceUsd === undefined && !['USD', 'USDC', 'USDT', 'USDS', 'USDE'].includes(quoteSymbol)) {
-        if (quoteSymbol === 'SOL' && solUsd > 0) priceUsd = rawPrice * solUsd;
-        else continue;
-      }
-      const liquidityUsd = Number(item.liquidity || 0);
-      const volume24hUsd = Number(item.volume24hUSD ?? item.volume24h ?? 0);
-      if (!Number.isFinite(priceUsd) || priceUsd <= 0 || !Number.isFinite(liquidityUsd)) continue;
-      const dex = String(item.source);
-      const normalized = {
-        dex, pairAddress: item.address,
-        url: 'https://birdeye.so/token/' + mint + '?chain=solana',
-        priceUsd, liquidityUsd, volume24hUsd,
-        baseSymbol: item.base?.symbol || 'TOKEN', quoteSymbol: item.quote?.symbol || '—',
-        pairCreatedAt: null,
-      };
-      const previous = byVenue.get(dex);
-      if (!previous || normalized.liquidityUsd > previous.liquidityUsd) byVenue.set(dex, normalized);
-    }
-    const markets = [...byVenue.values()].sort((a, b) => b.liquidityUsd - a.liquidityUsd);
-    return markets.length ? markets : null;
-  } catch { return null; }
 }
 
 async function getDexScreenerMarkets(mint: string) {
@@ -124,9 +66,8 @@ export async function GET(request: NextRequest) {
   const mint = new URL(request.url).searchParams.get('mint') || 'So11111111111111111111111111111111111111112';
   if (!validMint(mint)) return NextResponse.json({ error: 'Enter a valid Solana token mint address.' }, { status: 400 });
   try {
-    const birdeyeMarkets = await getBirdeyeMarkets(mint);
-    const markets = birdeyeMarkets || await getDexScreenerMarkets(mint);
-    const source = birdeyeMarkets ? 'Birdeye Markets' : 'DexScreener pair index';
+    const markets = await getDexScreenerMarkets(mint);
+    const source = 'DexScreener pair index';
     return NextResponse.json({
       mint, source, fetchedAt: new Date().toISOString(), markets, spread: makeSpread(markets),
       methodology: 'One highest-liquidity pool per DEX is compared. A displayed spread is indicative spot pricing only, not an executable arbitrage or net profit. It excludes pool fees, slippage, price impact, priority fees, network costs and routing constraints.',
