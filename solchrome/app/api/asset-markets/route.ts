@@ -52,8 +52,8 @@ async function getDexReference(mint: string): Promise<DexReference[]> {
     const attributes = pool.attributes || {};
     const base = included.get(pool.relationships?.base_token?.data?.id || '');
     const quote = included.get(pool.relationships?.quote_token?.data?.id || '');
-    const baseIsToken = (base?.attributes?.address || '').toLowerCase() === mint.toLowerCase();
-    const quoteIsToken = (quote?.attributes?.address || '').toLowerCase() === mint.toLowerCase();
+    const baseIsToken = (base?.attributes?.address || '') === mint;
+    const quoteIsToken = (quote?.attributes?.address || '') === mint;
     if (!baseIsToken && !quoteIsToken) continue;
     const dex = (pool.relationships?.dex?.data?.id || '').replace(/^solana_/, '');
     const poolAddress = attributes.address || '';
