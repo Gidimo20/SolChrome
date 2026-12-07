@@ -28,6 +28,7 @@ SolChrome is a Solana market-intelligence dashboard for comparing DEX pool price
 |---|---|---|
 | `COINGECKO_PRO_API_KEY` | CoinGecko Pro | Preferred when using a paid Pro plan; takes precedence over Demo |
 | `COINGECKO_DEMO_API_KEY` | CoinGecko Demo | Use this for the free Demo plan; the app sends the Demo-specific authentication header |
+| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | Binance network checks | Server-only read access for checking asset deposit/withdrawal networks; do not enable trading or withdrawal permissions |
 | `HELIUS_API_KEY` | Wallet activity | Server-side only |
 | `HELIUS_WHALE_WALLETS` | Wallet activity | Comma-separated addresses to monitor; this is a configured watchlist, not automatic whale discovery |
 | `WHALE_MIN_USD` | Large transfer threshold | Defaults to 10,000 USD estimated gross SOL transfer value |
@@ -92,6 +93,7 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 ## API routes
 - `GET /api/assets`
 - `GET /api/token-search?q=...`
+- `GET /api/binance-network?coin=...&mint=...`
 - `GET /api/asset-markets?coinId=...`
 - `GET /api/price`
 - `GET /api/chart?mint=...`
@@ -108,7 +110,7 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - `POST /api/chat/news`
 
 ## Production checklist
-- Add API keys to the deployment environment (not Git); configure one CoinGecko key (Pro or Demo).
+- Add API keys to the deployment environment (not Git); configure one CoinGecko key (Pro or Demo). Add optional Binance read-only credentials for network checks.
 - Configure the Helius wallet watchlist and minimum transfer threshold.
 - Configure Supabase and run `supabase-chat.sql`; keep the service-role key server-side only.
 - Run `npm run typecheck` and `npm run build`.
