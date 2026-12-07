@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { getCoinGeckoConfig } from '@/lib/coingecko';
+
 export const dynamic = 'force-dynamic';
 
 async function sharedChatStatus() {
@@ -23,17 +25,19 @@ async function sharedChatStatus() {
 
 export async function GET() {
   const sharedChat = await sharedChatStatus();
+  const coinGecko = getCoinGeckoConfig();
   return NextResponse.json({
     status: 'ok',
     timestamp: new Date().toISOString(),
     providers: {
-      coingeckoPro: process.env.COINGECKO_PRO_API_KEY ? 'configured' : 'public',
+      coinGecko: coinGecko.plan,
       helius: Boolean(process.env.HELIUS_API_KEY && process.env.HELIUS_WHALE_WALLETS),
       jupiterExecution: Boolean(process.env.JUPITER_API_KEY),
       dexScreener: 'public',
       rugCheck: 'public',
       sharedChat,
-      newsBot: 'CoinGecko and RSS',
+      sharedChat,
+      newsBot: process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? 'configured' : 'needs service key',
     },
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
