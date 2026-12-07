@@ -139,11 +139,11 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
       </div>}
       {executionEstimate && <div className="cross-venue-spread">
         <span>ORDER-BOOK DEPTH ESTIMATE · ${executionEstimate.tradeSizeUsd.toLocaleString()} NOTIONAL</span>
-        <strong>{executionEstimate.feeStatus === 'configured' && executionEstimate.estimatedNetProfitUsd !== null ? money(executionEstimate.estimatedNetProfitUsd) : money(executionEstimate.grossProfitUsd)} {executionEstimate.feeStatus === 'configured' ? 'estimated net' : 'gross before fees'}</strong>
+        <strong>{executionEstimate.feeStatus === 'configured' && executionEstimate.estimatedNetProfitUsd !== null ? usd(executionEstimate.estimatedNetProfitUsd) : usd(executionEstimate.grossProfitUsd)} {executionEstimate.feeStatus === 'configured' ? 'estimated net' : 'gross before fees'}</strong>
         <div>BUY {executionEstimate.buyExchange} · SELL {executionEstimate.sellExchange}</div>
-        <small>{executionEstimate.tokenQuantity.toLocaleString(undefined, { maximumFractionDigits: 8 })} tokens · buy avg {money(executionEstimate.buyAveragePriceUsd)} · sell avg {money(executionEstimate.sellAveragePriceUsd)}</small>
-        <small>Buy cost {money(executionEstimate.buyCostUsd)} · sell proceeds {money(executionEstimate.sellProceedsUsd)} · gross {money(executionEstimate.grossProfitUsd)} ({executionEstimate.grossProfitPct.toFixed(3)}%)</small>
-        <small>{executionEstimate.feeStatus === 'configured' ? 'Estimated CEX taker fees: ' + money(executionEstimate.estimatedFeesUsd || 0) + ' at ' + executionEstimate.feeBps + ' bps per side.' : 'CEX fee assumption not configured; this is gross P&L before fees.'}</small>
+        <small>{executionEstimate.tokenQuantity.toLocaleString(undefined, { maximumFractionDigits: 8 })} tokens · buy avg {usd(executionEstimate.buyAveragePriceUsd)} · sell avg {usd(executionEstimate.sellAveragePriceUsd)}</small>
+        <small>Buy cost {usd(executionEstimate.buyCostUsd)} · sell proceeds {usd(executionEstimate.sellProceedsUsd)} · gross {usd(executionEstimate.grossProfitUsd)} ({executionEstimate.grossProfitPct.toFixed(3)}%)</small>
+        <small>{executionEstimate.feeStatus === 'configured' ? 'Estimated CEX taker fees: ' + usd(executionEstimate.estimatedFeesUsd || 0) + ' at ' + executionEstimate.feeBps + ' bps per side.' : 'CEX fee assumption not configured; this is gross P&L before fees.'}</small>
         <small>Depth-based snapshot estimate only. Excludes transfers, latency, network availability, taxes and unfilled-order risk.</small>
       </div>}
       {cexWarnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
