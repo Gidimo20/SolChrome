@@ -8,7 +8,13 @@ type PoolResult = {
   liquidityUsd: number; volume24hUsd: number; change24hPct: number;
   quoteSymbol: string; poolCreatedAt: string | null;
 };
-type SearchResponse = { pools?: PoolResult[]; message?: string; limitation?: string; error?: string };
+type RwaTokenResult = {
+  mint: string; name: string; symbol: string; coingeckoId: string; rwaId: string;
+  underlyingName: string; issuer: string; assetType: string; image: string | null;
+  priceUsd: number; volume24hUsd: number;
+};
+type SearchResponse = { pools?: PoolResult[]; rwaTokens?: RwaTokenResult[]; message?: string; limitation?: string; warnings?: string[]; error?: string };
+type CexLookup = { mint: string; name: string; coingeckoId: string | null };
 type CexMarket = { exchange: string; exchangeId: string; pair: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
 type CexResponse = { markets?: CexMarket[]; message?: string; error?: string };
 
@@ -22,17 +28,19 @@ const compact = (value: number) => value >= 1_000_000
 export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (mint: string) => void }) {
   const [query, setQuery] = useState('');
   const [pools, setPools] = useState<PoolResult[]>([]);
+  const [rwaTokens, setRwaTokens] = useState<RwaTokenResult[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [searched, setSearched] = useState(false);
-  const [selectedCex, setSelectedCex] = useState<PoolResult | null>(null);
+  const [selectedCex, setSelectedCex] = useState<CexLookup | null>(null);
   const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
 
-  async function loadCexMarkets(pool: PoolResult) {
+  async function loadCexMarkets(pool: CexLookup) {
     if (!pool.coingeckoId) return;
     if (selectedCex?.mint === pool.mint) {
       setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage('');
@@ -60,9 +68,13 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
       const data: SearchResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Solana token search failed.');
       setPools(Array.isArray(data.pools) ? data.pools : []);
+      setRwaTokens(Array.isArray(data.rwaTokens) ? data.rwaTokens : []);
+      setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setMessage(data.message || '');
     } catch (cause) {
       setPools([]);
+      setRwaTokens([]);
+      setWarnings([]);
       setError(cause instanceof Error ? cause.message : 'Could not search Solana tokens.');
     } finally { setLoading(false); }
   }
@@ -74,8 +86,22 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
       <button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search tokens'}</button>
     </form>
     {error && <div className="spread-empty error-text">{error}</div>}
-    {!error && searched && !loading && pools.length === 0 && <div className="spread-empty">{message || 'No matching indexed Solana pools were found.'}</div>}
-    {pools.length > 0 && <div className="asset-discovery-list">
+    {!error && searched && !loading && pools.length === 0 && rwaTokens.length === 0 && <div className="spread-empty">{message || 'No matching indexed Solana pools or tokenized assets were found.'}</div>}
+    {rwaTokens.length > 0 && <><div className="eyebrow search-result-label">TOKENIZED STOCKS & RWAs ON SOLANA</div><div className="asset-discovery-list">
+      {rwaTokens.map(token => <article className="asset-discovery-row token-search-row" key={token.mint}>
+        <div className="asset-discovery-identity">
+          {token.image ? <img src={token.image} alt="" loading="lazy" /> : <span className="asset-placeholder">{token.symbol.slice(0, 2) || 'R'}</span>}
+          <span><strong>{token.underlyingName} · {token.name}</strong><small>{token.symbol} · {token.assetType.toUpperCase()} · {token.issuer}</small></span>
+        </div>
+        <div className="asset-discovery-metric"><small>TOKEN PRICE</small><strong>{token.priceUsd > 0 ? usd(token.priceUsd) : '—'}</strong></div>
+        <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(token.volume24hUsd)}</strong></div>
+        <div className="asset-row-actions">
+          <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(token.mint)}>Scan this mint ↗</button>
+          <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(token)}>{selectedCex?.mint === token.mint ? 'Hide CEX' : 'CEX markets'}</button>
+        </div>
+      </article>)}
+    </div></>}
+    {pools.length > 0 && <><div className="eyebrow search-result-label">SOLANA DEX POOLS</div><div className="asset-discovery-list">
       {pools.map(pool => <article className="asset-discovery-row token-search-row" key={pool.mint + ':' + pool.poolAddress}>
         <div className="asset-discovery-identity"><span className="asset-placeholder">{pool.symbol.slice(0, 2) || '◎'}</span><span><strong>{pool.name} ({pool.symbol})</strong><small>{pool.dex || 'Solana DEX'} · {pool.poolName || pool.poolAddress.slice(0, 8)}</small></span></div>
         <div className="asset-discovery-metric"><small>PRICE USD</small><strong>{pool.priceUsd > 0 ? usd(pool.priceUsd) : '—'}</strong></div>
