@@ -5,6 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 type AssetType = 'stock' | 'etf' | 'commodity' | 'rwa';
 type SolanaAsset = {
   id: string;
+  rwaId: string;
+  underlyingName: string;
+  issuer: string;
+  issuerId: string | null;
   name: string;
   symbol: string;
   image: string | null;
@@ -115,7 +119,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       {visible.map(asset => <article className="asset-discovery-row" key={asset.mint}>
         <div className="asset-discovery-identity">
           {asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <span className="asset-placeholder">{asset.symbol.slice(0, 2) || 'R'}</span>}
-          <span><strong>{asset.name}</strong><small>{asset.symbol} · {asset.assetType.toUpperCase()} · {asset.id}</small></span>
+          <span><strong>{asset.name}</strong><small>{asset.symbol} · {asset.assetType.toUpperCase()} · {asset.issuer} · {asset.rwaId}</small></span>
         </div>
         <div className="asset-discovery-metric"><small>PRICE</small><strong>{asset.priceUsd > 0 ? money(asset.priceUsd) : '—'}</strong></div>
         <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(asset.volume24hUsd)}</strong></div>
@@ -138,6 +142,6 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       </div>}
       <p className="fine-print">CEX tickers are matched to the CoinGecko asset ID, not proof of Solana-network deposit or withdrawal support. Verify the exchange's asset and network before considering any transfer.</p>
     </div>}
-    <p className="fine-print">CoinGecko-indexed assets only. A tokenized stock or fund is not necessarily direct ownership of the underlying security. Select an asset to inspect its Solana DEX pools in the market scanner.</p>
+    <p className="fine-print">CoinGecko-indexed assets only. The list checks a bounded set of high-market-cap RWAs and displays each issuer's distinct Solana token. A tokenized stock or fund is not necessarily direct ownership of the underlying security. Select an asset to inspect its Solana DEX pools in the market scanner.</p>
   </section>;
 }
