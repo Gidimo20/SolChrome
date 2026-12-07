@@ -2,18 +2,17 @@
 
 **Find Arbitrage. Follow Whales. Trade Smarter.**
 
-SolChrome is a Solana market-intelligence dashboard for comparing DEX pool prices, identifying indicative cross-venue spreads, monitoring configured wallets, inspecting token risk and requesting Jupiter swap orders.
+SolChrome is a Solana market-intelligence dashboard for comparing DEX pool prices, identifying indicative cross-venue spreads, monitoring configured wallets, inspecting token risk, requesting Jupiter swap orders and discussing market activity in a shared community chat.
 
 ## Stack
 - Next.js App Router, React 19 and TypeScript
 - Tailwind CSS and custom responsive dashboard UI
-- CoinGecko SOL price feed
+- **CoinGecko API as the primary market-data provider** for SOL price, chart history, trending search and market briefing context
 - DexScreener Solana pair index for cross-DEX pool comparisons
 - Helius Enhanced Transactions for configured wallet activity
 - Jupiter Swap API V2 for quote/order and managed execution
 - RugCheck token reports
-- CoinGecko trending search
-- CoinGecko/RSS 30-minute market briefings and shared community chat
+- RSS market headlines and Supabase shared community chat
 
 ## Run locally
 1. Install Node.js 20.9 or later.
@@ -27,23 +26,28 @@ SolChrome is a Solana market-intelligence dashboard for comparing DEX pool price
 
 | Variable | Required for | Notes |
 |---|---|---|
-| `COINGECKO_PRO_API_KEY` | CoinGecko Pro fallback and trending | Without it, the public CoinGecko price endpoint is used for SOL |
+| `COINGECKO_PRO_API_KEY` | CoinGecko Pro | Preferred when using a paid Pro plan; takes precedence over Demo |
+| `COINGECKO_DEMO_API_KEY` | CoinGecko Demo | Use this for the free Demo plan; the app sends the Demo-specific authentication header |
 | `HELIUS_API_KEY` | Wallet activity | Server-side only |
 | `HELIUS_WHALE_WALLETS` | Wallet activity | Comma-separated addresses to monitor; this is a configured watchlist, not automatic whale discovery |
 | `WHALE_MIN_USD` | Large transfer threshold | Defaults to 10,000 USD estimated gross SOL transfer value |
-| `JUPITER_API_KEY` | Swap execution | Required for the V2 execute endpoint; quote-only requests may work at keyless rate limits |
+| `JUPITER_API_KEY` | Swap execution | Required for the V2 execute endpoint |
 | `SUPABASE_URL` | Shared community chat | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Shared community chat | Supabase anon/public key |
+| `SUPABASE_ANON_KEY` | Shared community chat and reactions | Public/anon key, subject to the included row-level security policies |
+| `SUPABASE_SERVICE_ROLE_KEY` | News bot publishing | Server-only; never use a `NEXT_PUBLIC_` prefix or expose it to the browser |
 
-For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. The news bot combines CoinGecko trending data and RSS feeds and posts a briefing every 30 minutes. X posting requires a separate X API integration and credentials.
+For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. The browser attempts to publish a CoinGecko/RSS briefing on page load and then every 30 minutes while the dashboard is open. Publishing requires the server-only Supabase service-role key. X posting requires a separate X API integration and credentials.
 
 Keep all real credentials in `.env.local` or your deployment provider's secret manager. Never commit secrets or expose API keys in client-side code.
 
 ## Features and current behavior
 
-### Market overview
+### CoinGecko market overview
 - SOL/USD is requested from CoinGecko.
-- The browser refreshes the reference price every 15 seconds.
+- Pro credentials use `https://pro-api.coingecko.com/api/v3` and the `x-cg-pro-api-key` header.
+- Demo credentials use `https://api.coingecko.com/api/v3` and the `x-cg-demo-api-key` header.
+- If both keys are configured, Pro takes precedence. If neither is configured, the public CoinGecko endpoint is attempted, but this is not the recommended deployment configuration.
+- The browser refreshes the reference price every 15 seconds; the chart and trending endpoints use server-side caching where appropriate.
 
 ### DEX comparison and spread scanner
 - `GET /api/markets?mint=...` uses DexScreener's Solana pair index.
@@ -69,8 +73,12 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - The server never holds a wallet private key. Transactions are only signed by the user's wallet after a deliberate action.
 - Execution requires `JUPITER_API_KEY`. Test with small amounts first; wallet approval does not guarantee a transaction will land.
 
-### Trending assets
+### Trending assets and market chat
 - `GET /api/trending` provides CoinGecko trending search results. Trending status is not a trading signal.
+- `GET /api/news` returns CoinGecko trending context and RSS headlines.
+- `/api/chat` reads and posts shared community messages through Supabase.
+- `/api/chat/reaction` records guest likes and dislikes.
+- `/api/chat/news` publishes a rate-limited news-bot briefing while the dashboard is open. News-bot writes use the server-only service-role key.
 
 ## API routes
 - `GET /api/price`
@@ -82,10 +90,15 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - `GET /api/rugcheck?mint=...`
 - `GET /api/whales`
 - `GET /api/trending`
+- `GET /api/news`
+- `GET|POST /api/chat`
+- `POST /api/chat/reaction`
+- `POST /api/chat/news`
 
 ## Production checklist
-- Add API keys to the deployment environment (not Git).
+- Add API keys to the deployment environment (not Git); configure one CoinGecko key (Pro or Demo).
 - Configure the Helius wallet watchlist and minimum transfer threshold.
+- Configure Supabase and run `supabase-chat.sql`; keep the service-role key server-side only.
 - Run `npm run typecheck` and `npm run build`.
 - Test the APIs against real credentials and provider quotas.
 - Connect a wallet and test a small Jupiter swap on mainnet only after reviewing the quote, token pair and transaction.
