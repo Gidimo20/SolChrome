@@ -81,7 +81,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
         setDiscoveredAt(discovery.fetchedAt || new Date().toISOString());
         if (!candidates.length) {
           setRows([]);
-          setMessage('No CoinGecko-indexed trending Solana pools passed the current filters.');
+          setMessage('No CoinGecko-indexed Solana pools passed the current liquidity and volume filters.');
           setLastScan(new Date().toISOString());
           return;
         }
@@ -159,7 +159,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
   return <section className="market-opportunity-dashboard" id="opportunities">
     <div className="market-opportunity-head">
       <div><span className="eyebrow">AUTOMATIC SOLANA DISCOVERY</span><h2>Market-wide opportunity radar</h2>
-        <p>Discover, filter and rank indexed Solana assets against CEX order books and Jupiter routes</p></div>
+        <p>Discover Solana assets through CoinGecko, then verify candidates against CEX order books and Jupiter routes</p></div>
       <span className="market-radar-count">{qualifiedCount} NET-QUALIFIED</span>
     </div>
     <div className="market-radar-controls">
@@ -188,6 +188,6 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
       </article>)}
     </div>}
     <div className="market-radar-footer"><span>Discovered {discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</span><span>Up to 8 new candidates plus recently qualifying assets · two concurrent checks</span></div>
-    <p className="fine-print">Discovery is limited to CoinGecko-indexed trending Solana pools with a CoinGecko asset ID. The scanner evaluates at most eight candidates per cycle. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured; gross-only estimates are not promoted. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p>
+    <p className="fine-print">Discovery combines CoinGecko trending search, indexed Solana token pools and a bounded RWA catalogue sample. Candidates still need an indexed Solana pool and CoinGecko asset ID to pass the liquidity/volume filters. The scanner evaluates at most eight candidates per cycle. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured; gross-only estimates are not promoted. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p>
   </section>;
 }
