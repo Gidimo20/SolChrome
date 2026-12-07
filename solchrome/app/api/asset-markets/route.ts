@@ -106,6 +106,78 @@ async function getCexMarkets(coinId: string): Promise<CexMarket[]> {
     .sort((a, b) => b.volume24hUsd - a.volume24hUsd);
 }
 
+
+type OrderBook = {
+  exchange: string; exchangeId: string; pair: string; quoteAsset: string;
+  bestBid: number; bestAsk: number; spreadPct: number;
+  bidDepthQuote: number; askDepthQuote: number; levels: number; fetchedAt: string;
+};
+type RawBook = { bids?: unknown[][]; asks?: unknown[][]; data?: Array<{ bids?: unknown[][]; asks?: unknown[][] }>; result?: { b?: unknown[][]; a?: unknown[][] } };
+
+function summarizeBook(market: CexMarket, bids: unknown[][], asks: unknown[][]): OrderBook | null {
+  const bidLevels = bids.map(level => ({ price: numeric(level[0]), size: numeric(level[1]) })).filter(level => level.price > 0 && level.size > 0);
+  const askLevels = asks.map(level => ({ price: numeric(level[0]), size: numeric(level[1]) })).filter(level => level.price > 0 && level.size > 0);
+  if (!bidLevels.length || !askLevels.length) return null;
+  const bestBid = Math.max(...bidLevels.map(level => level.price));
+  const bestAsk = Math.min(...askLevels.map(level => level.price));
+  if (bestBid <= 0 || bestAsk <= 0) return null;
+  return {
+    exchange: market.exchange, exchangeId: market.exchangeId, pair: market.pair, quoteAsset: market.targetAsset,
+    bestBid, bestAsk, spreadPct: ((bestAsk - bestBid) / ((bestAsk + bestBid) / 2)) * 100,
+    bidDepthQuote: bidLevels.reduce((sum, level) => sum + level.price * level.size, 0),
+    askDepthQuote: askLevels.reduce((sum, level) => sum + level.price * level.size, 0),
+    levels: Math.min(bidLevels.length, askLevels.length), fetchedAt: new Date().toISOString(),
+  };
+}
+
+async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
+  const base = market.baseAsset.toUpperCase();
+  const quote = market.targetAsset.toUpperCase();
+  if (!/^[A-Z0-9]{2,20}$/.test(base) || !/^[A-Z0-9]{2,20}$/.test(quote)) return null;
+  const supportedQuotes = new Set(['USD', 'USDT', 'USDC', 'FDUSD', 'BUSD']);
+  if (!supportedQuotes.has(quote)) return null;
+  let url = '';
+  if (market.exchangeId === 'binance') {
+    url = 'https://data-api.binance.vision/api/v3/depth?symbol=' + base + quote + '&limit=50';
+  } else if (market.exchangeId === 'okx') {
+    url = 'https://www.okx.com/api/v5/market/books?instId=' + base + '-' + quote + '&sz=50';
+  } else if (market.exchangeId === 'bybit') {
+    url = 'https://api.bybit.com/v5/market/orderbook?category=spot&symbol=' + base + quote + '&limit=50';
+  } else if (market.exchangeId === 'gdax') {
+    url = 'https://api.exchange.coinbase.com/products/' + base + '-' + quote + '/book?level=2';
+  } else return null;
+
+  try {
+    const response = await fetch(url, {
+      headers: { accept: 'application/json', 'User-Agent': 'SolChrome/1.0 market-data' },
+      next: { revalidate: 10 },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as RawBook & { code?: string; retCode?: number; message?: string };
+    if (market.exchangeId === 'okx') {
+      if (payload.code !== '0' || !payload.data?.[0]) return null;
+      return summarizeBook(market, payload.data[0].bids || [], payload.data[0].asks || []);
+    }
+    if (market.exchangeId === 'bybit') {
+      if (payload.retCode !== 0 || !payload.result) return null;
+      return summarizeBook(market, payload.result.b || [], payload.result.a || []);
+    }
+    return summarizeBook(market, payload.bids || [], payload.asks || []);
+  } catch {
+    return null;
+  }
+}
+
+async function getOrderBooks(markets: CexMarket[]): Promise<OrderBook[]> {
+  const selected = new Map<string, CexMarket>();
+  for (const market of markets) {
+    if (!selected.has(market.exchangeId) && market.trustScore === 'green') selected.set(market.exchangeId, market);
+  }
+  const results = await Promise.all([...selected.values()].map(fetchOrderBook));
+  return results.filter((item): item is OrderBook => item !== null);
+}
+
 export async function GET(request: NextRequest) {
   const coinId = (request.nextUrl.searchParams.get('coinId') || '').trim();
   const mint = (request.nextUrl.searchParams.get('mint') || '').trim();
@@ -123,6 +195,7 @@ export async function GET(request: NextRequest) {
   ]);
   const markets = cexResult.status === 'fulfilled' ? cexResult.value : [];
   const dexMarkets = dexResult.status === 'fulfilled' ? dexResult.value : [];
+  const orderBooks = await getOrderBooks(markets);
   const warnings = [
     cexResult.status === 'rejected' ? 'Centralized-exchange tickers could not be loaded for this asset.' : '',
     mint && dexResult.status === 'rejected' ? 'Solana DEX pool data could not be loaded from CoinGecko.' : '',
@@ -157,10 +230,10 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     coinId, mint: mint || null,
-    source: 'CoinGecko exchange tickers + CoinGecko Onchain pools',
+    source: 'CoinGecko exchange tickers + direct public exchange order books + CoinGecko Onchain pools',
     fetchedAt: new Date().toISOString(),
-    markets, dexMarkets, crossVenue, warnings,
+    markets, dexMarkets, orderBooks, crossVenue, warnings,
     message: markets.length ? '' : 'No supported centralized-exchange tickers were returned for this asset.',
-    limitation: 'Cross-venue spreads compare indexed last-traded prices only. They are not executable quotes or net profit and exclude fees, slippage, order-book depth, transfer costs, deposit/withdrawal availability and token restrictions. CEX tickers are linked to the CoinGecko coin ID; verify the exact asset and network before any transfer.',
+    limitation: 'Cross-venue spreads compare indexed last-traded prices only. They are not executable quotes or net profit and exclude fees, slippage-aware execution simulation, transfer costs, deposit/withdrawal availability and token restrictions. CEX tickers are linked to the CoinGecko coin ID; verify the exact asset and network before any transfer.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } });
 }
