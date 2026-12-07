@@ -33,7 +33,12 @@ export function coinGeckoUrl(path: string) {
 }
 
 export function coinGeckoHeaders() {
-  return getCoinGeckoConfig().headers;
+  const headers: Record<string, string> = { accept: 'application/json' };
+  const proKey = process.env.COINGECKO_PRO_API_KEY?.trim();
+  const demoKey = process.env.COINGECKO_DEMO_API_KEY?.trim();
+  if (proKey) headers['x-cg-pro-api-key'] = proKey;
+  else if (demoKey) headers['x-cg-demo-api-key'] = demoKey;
+  return headers;
 }
 
 export async function getCoinGeckoSolPrice(): Promise<number> {

@@ -36,7 +36,6 @@ export async function GET() {
       dexScreener: 'public',
       rugCheck: 'public',
       sharedChat,
-      sharedChat,
       newsBot: process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? 'configured' : 'needs service key',
     },
   }, { headers: { 'Cache-Control': 'no-store' } });
