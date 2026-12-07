@@ -57,7 +57,7 @@ export async function GET() {
     );
     const candidates = (Array.isArray(marketRows) ? marketRows : [])
       .filter(asset => Boolean(asset.id))
-      .slice(0, 30);
+      .slice(0, 20);
 
     // Resolve the issuer-specific token contracts for a bounded set of the largest RWAs.
     const details = await mapLimit(candidates, 3, async asset => {
@@ -131,7 +131,7 @@ export async function GET() {
       assets,
       message: assets.length
         ? ''
-        : 'No Solana token contracts were found in the first 30 highest-market-cap tokenized RWAs returned by CoinGecko.',
+        : 'No Solana token contracts were found in the first 20 highest-market-cap tokenized RWAs returned by CoinGecko.',
       limitations: 'This catalogue checks a bounded top-30 RWA market-cap sample per refresh to protect API quotas. It is not a complete list of all RWAs or Solana tokens. Use Solana token search for other indexed pools. Tokenized assets are not necessarily direct ownership of the underlying security.',
     }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' } });
   } catch (error) {
