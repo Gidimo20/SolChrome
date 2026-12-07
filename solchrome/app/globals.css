@@ -10,3 +10,106 @@
 .api-status-panel{margin-top:18px}.api-status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 20px;margin-top:14px}.api-status-row{display:flex;align-items:center;gap:9px;padding:11px 0;border-top:1px solid #202a30;font-size:10px;color:#aab8af}.api-status-row b{margin-left:auto;font:8px 'DM Mono';letter-spacing:.5px}.api-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}.api-dot.ready{background:var(--green);box-shadow:0 0 8px #a8f36a55}.api-dot.missing{background:#6f7771}.api-missing{color:#87918a}@media(max-width:760px){.api-status-grid{grid-template-columns:1fr}}
 
 .community-chat{margin-top:18px}.chat-messages{height:360px;overflow-y:auto;margin-top:16px;border:1px solid #253139;border-radius:8px;background:#090e11}.chat-message{padding:13px 14px;border-bottom:1px solid #202a30}.chat-message.bot-message{background:#111a14}.chat-message-head{display:flex;align-items:center;gap:8px}.chat-message-head strong{font-size:11px}.chat-message-head>span{font:8px 'DM Mono';color:#10170e;background:var(--green);border-radius:4px;padding:3px 5px}.chat-message-head time{margin-left:auto;font:8px 'DM Mono';color:#718078}.chat-message p{white-space:pre-wrap;overflow-wrap:anywhere;color:#bdc8c1;font-size:11px;line-height:1.6;margin:8px 0}.chat-tags{display:flex;gap:6px;margin-top:7px}.chat-tags span{font:8px 'DM Mono';color:#a9d399;border:1px solid #354735;border-radius:4px;padding:3px 5px}.chat-actions{display:flex;gap:7px}.chat-actions button{border:1px solid #2b3932;background:#101713;color:#9ca9a1;border-radius:5px;padding:5px 8px;font:9px 'DM Mono';cursor:pointer}.chat-actions button:hover{color:var(--green);border-color:#4c6943}.chat-compose{display:grid;grid-template-columns:150px 1fr auto;gap:8px;margin-top:12px}.chat-compose input,.chat-compose textarea{background:#0a1013;border:1px solid #2a353b;color:#e8f0eb;border-radius:6px;padding:10px;font:10px 'DM Mono';outline:none}.chat-compose textarea{height:54px;resize:vertical}.chat-compose input:focus,.chat-compose textarea:focus{border-color:#7caa65}.chat-compose button{border:0;border-radius:6px;background:var(--green);color:#10170e;font-size:10px;font-weight:700;padding:0 14px;cursor:pointer}.chat-compose button:disabled{opacity:.55}@media(max-width:760px){.chat-messages{height:320px}.chat-compose{grid-template-columns:1fr}.chat-compose textarea{width:100%}.chat-compose button{padding:11px}.chat-message-head time{display:none}}
+
+.asset-discovery{margin-top:18px}.asset-discovery-tools{display:flex;flex-direction:column;gap:10px;margin:16px 0}.asset-discovery-tools>input{width:100%;min-width:0;background:#0a1013;border:1px solid #2a353b;color:#e8f0eb;padding:11px 13px;border-radius:6px;font:10px 'DM Mono';outline:none}.asset-discovery-tools>input:focus{border-color:#7caa65}.asset-filters{display:flex;gap:7px;flex-wrap:wrap}.asset-filters button{background:#0c1315;border:1px solid #2a353b;color:#8e9c93;padding:7px 10px;border-radius:5px;font:9px 'DM Mono';cursor:pointer}.asset-filters button.active{background:#1b2a1d;border-color:#567449;color:#b9ed9b}.asset-discovery-list{border-top:1px solid #253139}.asset-discovery-row{display:grid;grid-template-columns:minmax(180px,1.6fr) 1fr 1fr auto;gap:14px;align-items:center;padding:12px 2px;border-bottom:1px solid #202a30}.asset-discovery-identity{display:flex;align-items:center;gap:10px;min-width:0}.asset-discovery-identity img,.asset-placeholder{width:28px;height:28px;border-radius:50%;flex-shrink:0}.asset-placeholder{display:grid;place-items:center;background:#1d2b20;color:#b8e89d;font:10px 'DM Mono'}.asset-discovery-identity>span:last-child{min-width:0}.asset-discovery-identity strong{display:block;color:#dce7df;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asset-discovery-identity small{display:block;color:#78867e;font:8px 'DM Mono';margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asset-discovery-metric small{display:block;color:#75837a;font:8px 'DM Mono';letter-spacing:.5px}.asset-discovery-metric strong{display:block;color:#cbd8cf;font:10px 'DM Mono';margin-top:5px}.asset-scan-btn{border:1px solid #405b38;background:#18251b;color:#b9ed9b;border-radius:5px;padding:8px 10px;font:9px 'DM Mono';cursor:pointer;white-space:nowrap}.asset-scan-btn:hover{border-color:#83b56d;background:#213323}.asset-discovery .fine-print{margin-top:14px}@media(max-width:760px){.asset-discovery-row{grid-template-columns:minmax(0,1fr) auto;gap:9px}.asset-discovery-metric{display:none}.asset-scan-btn{padding:8px}.asset-discovery-identity strong{max-width:180px}}@media(max-width:390px){.asset-discovery-row{grid-template-columns:1fr}.asset-scan-btn{width:100%}.asset-discovery-identity strong{max-width:220px}}
+
+.token-search-form{margin:16px 0}.token-search-form input{min-width:0}.token-search-row{grid-template-columns:minmax(180px,1.6fr) 1fr 1fr auto}.asset-row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.asset-markets-btn{border:1px solid #35444b;background:#10191d;color:#aebdb4;border-radius:5px;padding:8px 10px;font:9px 'DM Mono';cursor:pointer;white-space:nowrap}.asset-markets-btn:hover{border-color:#6a8b72;color:#d1e4d6}.cex-market-panel{margin-top:14px;padding:12px;border:1px solid #29383d;border-radius:7px;background:#0b1215}.cex-market-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.cex-market-heading strong{font-size:10px;color:#dce8df}.cex-market-heading span{font:8px 'DM Mono';color:#809087}.cex-market-list{display:flex;flex-direction:column}.cex-market-row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #202c31;font:9px 'DM Mono';color:#aab8af}.cex-market-row strong{color:#d4e2d8}.cex-market-row b{color:#c4d7c9}.cex-market-row small{color:#819087}.cex-market-row a{color:#b6e59d;text-decoration:none}.cex-market-row a:hover{text-decoration:underline}@media(max-width:760px){.token-search-row{grid-template-columns:minmax(0,1fr) auto}.asset-row-actions{justify-content:flex-end}.cex-market-row{grid-template-columns:1fr 1fr;gap:7px}.cex-market-heading{align-items:flex-start;flex-direction:column}}@media(max-width:390px){.asset-row-actions{width:100%}.asset-row-actions button{flex:1}.token-search-row .asset-scan-btn{width:auto}}
+
+.search-result-label{margin:14px 0 8px}.cross-venue-spread{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px;padding:12px;border:1px solid #3a5941;border-radius:6px;background:#101b14}.cross-venue-spread>span{font:8px 'DM Mono';letter-spacing:.8px;color:#93ad8b}.cross-venue-spread>strong{font:22px 'DM Mono';color:#c2f0a6}.cross-venue-spread>div{font:9px 'DM Mono';color:#d1dfd4}.cross-venue-spread small{font:8px 'DM Mono';color:#829287}
+
+.cex-market-actions{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.network-check-btn{border:1px solid #4a6249;background:#152019;color:#b9e5a5;border-radius:4px;padding:5px 7px;font:8px 'DM Mono';cursor:pointer;white-space:nowrap}.network-check-btn:disabled{opacity:.6;cursor:wait}.network-check-result{display:flex;flex-direction:column;gap:4px;max-width:260px;padding:7px;border:1px solid #34483a;border-radius:4px;background:#101a13}.network-check-result strong{font:9px 'DM Mono';color:#c7e9b7}.network-check-result small{font:8px 'DM Mono';color:#9ba99d;line-height:1.5;white-space:normal}.network-check-error{font:8px 'DM Mono';color:#e5a4a4;white-space:normal}
+@media(max-width:760px){.cex-market-actions{align-items:flex-start}.network-check-result{max-width:100%}}
+
+.trade-size-control{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:10px;border:1px solid #29383d;border-radius:6px;background:#0e171a}
+.trade-size-control>label{font:8px 'DM Mono';letter-spacing:.7px;color:#9aaa9f}
+.trade-size-control>div{display:flex;align-items:center;gap:7px}
+.trade-size-control>div>span{font:11px 'DM Mono';color:#b9c8be}
+.trade-size-control input{width:130px;max-width:45%;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.trade-size-control button{border:1px solid #526f49;background:#1b2a1d;color:#c2eca9;border-radius:4px;padding:8px 11px;font:9px 'DM Mono';cursor:pointer}
+.trade-size-control button:disabled{opacity:.55;cursor:wait}
+.trade-size-control small{font:8px 'DM Mono';color:#829188}
+
+.arbitrage-monitor{margin:14px 0;padding:13px;border:1px solid #405448;border-radius:7px;background:#0d1713;display:flex;flex-direction:column;gap:10px}
+.arbitrage-monitor-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.arbitrage-monitor-head>div{display:flex;flex-direction:column;gap:5px}
+.arbitrage-monitor-head strong{font-size:12px;color:#dce9df}
+.monitor-status{font:8px 'DM Mono';letter-spacing:.5px;color:#e3c58c;border:1px solid #66583a;border-radius:20px;padding:5px 8px;text-align:center}
+.monitor-status.monitor-active{color:#c5f2ad;border-color:#55794d;background:#17251a}
+.monitor-controls{display:flex;gap:10px;flex-wrap:wrap}
+.monitor-controls label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:145px;font:8px 'DM Mono';letter-spacing:.5px;color:#94a69a}
+.monitor-controls input,.monitor-controls select{min-width:0;width:100%;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.monitor-result{display:flex;flex-direction:column;gap:6px;padding:11px;border:1px solid #344a3a;border-radius:5px;background:#101c14}
+.monitor-result>span{font:8px 'DM Mono';color:#91a88f}
+.monitor-result>strong{font:21px 'DM Mono';color:#c4efa9}
+.monitor-result small,.monitor-meta{font:8px 'DM Mono';color:#a3b2a7}
+.monitor-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.monitor-history{border-top:1px solid #293a30;padding-top:8px;font:8px 'DM Mono';color:#a6b5aa}
+.monitor-history summary{cursor:pointer}
+.monitor-history>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #202c25}
+.monitor-history b{font-weight:400;color:#d2e2d5}
+@media(max-width:560px){.arbitrage-monitor-head{align-items:flex-start;flex-direction:column}.monitor-meta{flex-direction:column}}
+
+.monitor-alert-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.monitor-alert-controls button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:7px 9px;font:8px 'DM Mono';cursor:pointer}
+.monitor-alert-controls button:disabled{opacity:.65;cursor:default}
+.monitor-alert-controls small{font:8px 'DM Mono';color:#93a498}
+
+.opportunity-watchlist{margin:14px 0 18px;padding:13px;border:1px solid #35483c;border-radius:7px;background:#0b1411;display:flex;flex-direction:column;gap:10px}
+.watchlist-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.watchlist-heading>div{display:flex;flex-direction:column;gap:4px}
+.watchlist-heading strong{font-size:13px;color:#e1ebe4}
+.watchlist-heading small{font:8px 'DM Mono';color:#8fa195}
+.watchlist-count{font:8px 'DM Mono';color:#b6d4b4;border:1px solid #415a43;border-radius:20px;padding:5px 8px}
+.watchlist-controls{display:flex;gap:10px;flex-wrap:wrap}
+.watchlist-controls label{display:flex;flex:1;min-width:150px;flex-direction:column;gap:5px;font:8px 'DM Mono';letter-spacing:.5px;color:#94a69a}
+.watchlist-controls input,.watchlist-controls select{width:100%;min-width:0;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.watchlist-row{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid #293b31;border-radius:5px;background:#101a15}
+.watchlist-asset{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.watchlist-asset strong{font-size:11px;color:#dce9df}
+.watchlist-asset strong span{color:#93a69a}
+.watchlist-asset small,.watchlist-row-foot small{font:8px 'DM Mono';color:#829489}
+.watchlist-status{align-self:flex-start;font:8px 'DM Mono';color:#e2c58e;border:1px solid #66583a;border-radius:20px;padding:5px 8px}
+.watchlist-status.watchlist-active{color:#c5f2ad;border-color:#55794d;background:#17251a}
+.watchlist-estimate{display:flex;flex-direction:column;gap:4px}
+.watchlist-estimate b{font:16px 'DM Mono';color:#c4efa9}
+.watchlist-estimate small,.watchlist-warning{font:8px 'DM Mono';color:#9bad9f}
+.watchlist-warning{color:#d9b78c}
+.watchlist-row-foot,.watchlist-footer{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.watchlist-row-foot button{border:1px solid #574544;background:#211615;color:#d7a8a0;border-radius:4px;padding:5px 8px;font:8px 'DM Mono';cursor:pointer}
+.watchlist-footer{font:8px 'DM Mono';color:#91a397;flex-wrap:wrap}
+@media(max-width:560px){.watchlist-heading,.watchlist-asset{align-items:flex-start;flex-direction:column}}
+
+.watchlist-alerts{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.watchlist-alerts button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:7px 9px;font:8px 'DM Mono';cursor:pointer}
+.watchlist-alerts button:disabled{opacity:.65;cursor:default}
+.watchlist-alerts small{font:8px 'DM Mono';color:#93a498}
+
+
+.market-opportunity-dashboard{margin:20px 0;padding:18px;border:1px solid #35483c;border-radius:8px;background:#0b1411}
+.market-opportunity-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.market-opportunity-head h2{font:600 20px 'Space Grotesk';color:#e0ebe3;margin:7px 0}
+.market-opportunity-head p{font-size:10px;color:#899990;line-height:1.5;margin:0}
+.market-radar-count{font:8px 'DM Mono';white-space:nowrap;color:#c4efa9;border:1px solid #526c49;border-radius:20px;padding:6px 9px}
+.market-radar-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:16px 0}
+.market-radar-controls label{display:flex;flex-direction:column;gap:6px;font:8px 'DM Mono';color:#94a69a;letter-spacing:.4px}
+.market-radar-controls input,.market-radar-controls select{width:100%;min-width:0;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.market-radar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.market-radar-actions button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:8px 10px;font:8px 'DM Mono';cursor:pointer}
+.market-radar-actions button:disabled{opacity:.65}
+.market-radar-actions small,.market-radar-actions span,.market-radar-message{font:8px 'DM Mono';color:#91a397}
+.market-radar-actions span{margin-left:auto}
+.market-radar-message{line-height:1.6;margin:9px 0}
+.market-radar-list{border-top:1px solid #29382f}
+.market-radar-columns,.market-radar-row{display:grid;grid-template-columns:minmax(150px,1.3fr) .75fr .75fr minmax(190px,1.5fr) minmax(120px,.9fr) auto;gap:10px;align-items:center}
+.market-radar-columns{padding:10px 0;color:#76877c;font:7px 'DM Mono';letter-spacing:.4px}
+.market-radar-row{padding:12px 0;border-top:1px solid #202c25;color:#bdc9c0;font:9px 'DM Mono'}
+.market-radar-asset{min-width:0}
+.market-radar-asset strong{display:block;color:#dce9df;font-size:10px;overflow-wrap:anywhere}
+.market-radar-asset small,.market-radar-estimate small{display:block;color:#829489;font:8px 'DM Mono';line-height:1.5;margin-top:5px;overflow-wrap:anywhere}
+.market-radar-estimate b{display:block;color:#c4efa9;font:13px 'DM Mono'}
+.market-radar-status{font:8px 'DM Mono';color:#d9b78c;line-height:1.4}
+.market-radar-status.qualified{color:#c5f2ad}
+.market-radar-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:#829489;font:8px 'DM Mono'}
+.market-opportunity-dashboard .fine-print{margin-top:12px}
+@media(max-width:900px){.market-radar-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.market-radar-columns{display:none}.market-radar-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.market-radar-row>span,.market-radar-estimate{grid-column:1/-1}.market-radar-row>button{grid-column:2;grid-row:1}}
+@media(max-width:560px){.market-opportunity-dashboard{padding:13px}.market-opportunity-head{flex-direction:column}.market-radar-controls{grid-template-columns:1fr 1fr}.market-radar-row{grid-template-columns:1fr auto}.market-radar-row>button{grid-column:1/-1;grid-row:auto}.market-radar-actions span{margin-left:0}}

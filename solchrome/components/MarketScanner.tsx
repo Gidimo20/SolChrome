@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const DEFAULT_MINT = 'So11111111111111111111111111111111111111112';
 type Market = { dex: string; pairAddress: string; url: string; priceUsd: number; liquidityUsd: number; volume24hUsd: number; baseSymbol: string; quoteSymbol: string; pairCreatedAt: number | null };
@@ -10,13 +10,15 @@ type Result = { mint: string; source: string; fetchedAt: string; markets: Market
 const usd = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: value < 0.01 ? 8 : value < 1 ? 5 : 3 });
 const compact = (value: number) => value >= 1_000_000 ? `$${(value / 1_000_000).toFixed(2)}m` : value >= 1_000 ? `$${(value / 1_000).toFixed(1)}k` : `$${value.toFixed(0)}`;
 
-export default function MarketScanner() {
+export default function MarketScanner({ selectedMint = '' }: { selectedMint?: string }) {
   const [mint, setMint] = useState(DEFAULT_MINT);
+  const activeMint = useRef(DEFAULT_MINT);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const scan = useCallback(async (value = mint) => {
+    activeMint.current = value.trim();
     setLoading(true); setError('');
     try {
       const response = await fetch(`/api/markets?mint=${encodeURIComponent(value.trim())}`, { cache: 'no-store' });
@@ -29,9 +31,15 @@ export default function MarketScanner() {
 
   useEffect(() => {
     scan(DEFAULT_MINT);
-    const timer = setInterval(() => scan(DEFAULT_MINT), 30000);
+    const timer = setInterval(() => scan(activeMint.current), 30000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!selectedMint) return;
+    setMint(selectedMint);
+    scan(selectedMint);
+  }, [selectedMint]);
 
   return <section id="markets" className="panel market-panel">
     <div className="panel-head"><div><div className="eyebrow">G · EXCHANGE COMPARISON</div><h2>DEX market watch</h2><p>Compare the highest-liquidity pool found for each Solana venue.</p></div><span className="live-indicator"><i/> {loading ? 'UPDATING' : '30S REFRESH'}</span></div>
