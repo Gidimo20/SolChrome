@@ -111,7 +111,8 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
           {pool.coingeckoId && <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(pool)}>{selectedCex?.mint === pool.mint ? 'Hide CEX' : 'CEX markets'}</button>}
         </div>
       </article>)}
-    </div>}
+    </div></>}
+    {warnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
     {selectedCex && <div className="cex-market-panel">
       <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
       {cexLoading && <div className="spread-empty">Loading exchange tickers…</div>}
