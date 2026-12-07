@@ -63,6 +63,7 @@ export default function ArbitrageMonitor({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [history, setHistory] = useState<Array<{ at: string; label: string }>>([]);
+  const [monitorStatus, setMonitorStatus] = useState('Waiting for first refresh');
   const wasAboveThreshold = useRef(false);
 
   const currentSnapshot = useMemo<Snapshot>(() => ({
@@ -76,18 +77,19 @@ export default function ArbitrageMonitor({
   const bestNet = netCandidates.sort((a, b) => (b.net || 0) - (a.net || 0))[0];
   const bestGross = available.sort((a, b) => b.gross - a.gross)[0];
   const above = Boolean(bestNet && validThreshold && (bestNet.net || 0) >= threshold);
-  const status = error ? 'Latest snapshot unavailable' :
-    loading && !available.length ? 'Loading first snapshot' :
-    !available.length ? 'No executable route estimate' :
+  const initialStatus = loading && !available.length ? 'Loading first snapshot' :
+    !available.length ? 'No route estimate yet' :
     !bestNet ? 'Net profitability unverified' :
-    above ? 'Above minimum profit' :
-    wasAboveThreshold.current ? 'Opportunity disappeared' : 'Below minimum profit';
+    above ? 'Above minimum profit' : 'Below minimum profit';
+  const status = error ? 'Latest snapshot unavailable' :
+    monitorStatus === 'Waiting for first refresh' ? initialStatus : monitorStatus;
 
   useEffect(() => {
     setSnapshot({});
     setLastChecked('');
     setError('');
     setHistory([]);
+    setMonitorStatus('Waiting for first refresh');
     wasAboveThreshold.current = false;
   }, [coinId, mint, tradeSizeUsd]);
 
@@ -118,11 +120,12 @@ export default function ArbitrageMonitor({
         const net = nextCandidates.filter(item => item.net !== null)
           .sort((a, b) => (b.net || 0) - (a.net || 0))[0];
         const nowAbove = Boolean(net && validThreshold && (net.net || 0) >= threshold);
-        const label = !nextCandidates.length ? 'No route estimate' :
+        const label = wasAboveThreshold.current && !nowAbove ? 'Opportunity disappeared' :
+          !nextCandidates.length ? 'No route estimate' :
           !net ? 'Net profitability unverified' :
-          nowAbove ? 'Above threshold' :
-          wasAboveThreshold.current ? 'Opportunity disappeared' : 'Below threshold';
+          nowAbove ? 'Above threshold' : 'Below threshold';
         wasAboveThreshold.current = nowAbove;
+        setMonitorStatus(label);
         setSnapshot(next);
         setLastChecked(next.fetchedAt || new Date().toISOString());
         setError('');
