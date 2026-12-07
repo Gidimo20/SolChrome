@@ -43,6 +43,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
   const [orderBooks, setOrderBooks] = useState<OrderBook[]>([]);
   const [executionEstimate, setExecutionEstimate] = useState<ExecutionEstimate | null>(null);
+  const [dexCexEstimate, setDexCexEstimate] = useState<DexCexEstimate | null>(null);
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
@@ -52,10 +53,10 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   async function loadCexMarkets(pool: CexLookup) {
     if (!pool.coingeckoId) return;
     if (selectedCex?.mint === pool.mint) {
-      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setCexWarnings([]);
+      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setDexCexEstimate(null); setCexWarnings([]);
       return;
     }
-    setSelectedCex(pool); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
+    setSelectedCex(pool); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
       const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(pool.coingeckoId) + '&mint=' + encodeURIComponent(pool.mint) + '&symbol=' + encodeURIComponent(pool.symbol) + '&tradeSizeUsd=1000', { cache: 'no-store' });
       const data: CexResponse = await response.json();
@@ -63,6 +64,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
       setOrderBooks(Array.isArray(data.orderBooks) ? data.orderBooks : []);
       setExecutionEstimate(data.executionEstimate || null);
+      setDexCexEstimate(data.dexCexEstimate || null);
       setCrossVenue(data.crossVenue || null);
       setCexWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setCexMessage(data.message || '');
@@ -78,7 +80,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
     if (value.length < 2) { setError('Enter a token name, symbol or Solana mint address.'); return; }
     setLoading(true); setError(''); setMessage(''); setSearched(true);
     setPools([]); setRwaTokens([]); setWarnings([]);
-    setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage('');
+    setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage('');
     try {
       const response = await fetch('/api/token-search?q=' + encodeURIComponent(value), { cache: 'no-store' });
       const data: SearchResponse = await response.json();
