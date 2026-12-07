@@ -30,7 +30,8 @@ type DiscoveryResponse = {
 type CexMarket = { exchange: string; exchangeId: string; pair: string; baseAsset: string; targetAsset: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
 type CrossVenue = { buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number; grossSpreadUsdPerToken: number; grossSpreadPct: number; dexLiquidityUsd: number; dexVolume24hUsd: number; cexVolume24hUsd: number; cexTrustScore: string; classification: string };
 type OrderBook = { exchange: string; exchangeId: string; pair: string; quoteAsset: string; bestBid: number; bestAsk: number; spreadPct: number; bidDepthQuote: number; askDepthQuote: number; levels: number; fetchedAt: string };
-type CexResponse = { markets?: CexMarket[]; orderBooks?: OrderBook[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; limitation?: string; error?: string };
+type ExecutionEstimate = { buyExchange: string; sellExchange: string; buyPair: string; sellPair: string; tradeSizeUsd: number; tokenQuantity: number; buyAveragePriceUsd: number; sellAveragePriceUsd: number; buyCostUsd: number; sellProceedsUsd: number; grossProfitUsd: number; grossProfitPct: number; feeBps: number | null; estimatedFeesUsd: number | null; estimatedNetProfitUsd: number | null; feeStatus: 'configured' | 'not_configured'; classification: string };
+type CexResponse = { markets?: CexMarket[]; orderBooks?: OrderBook[]; crossVenue?: CrossVenue | null; executionEstimate?: ExecutionEstimate | null; warnings?: string[]; message?: string; limitation?: string; error?: string };
 
 const money = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2,
@@ -49,6 +50,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
   const [selectedCex, setSelectedCex] = useState<SolanaAsset | null>(null);
   const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
   const [orderBooks, setOrderBooks] = useState<OrderBook[]>([]);
+  const [executionEstimate, setExecutionEstimate] = useState<ExecutionEstimate | null>(null);
   const [cexLoading, setCexLoading] = useState(false);
   const [cexError, setCexError] = useState('');
   const [cexMessage, setCexMessage] = useState('');
@@ -78,16 +80,17 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
 
   async function loadCexMarkets(asset: SolanaAsset) {
     if (selectedCex?.id === asset.id) {
-      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]);
+      setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setCexWarnings([]);
       return;
     }
-    setSelectedCex(asset); setCexMarkets([]); setOrderBooks([]); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
+    setSelectedCex(asset); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
-      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id) + '&mint=' + encodeURIComponent(asset.mint), { cache: 'no-store' });
+      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id) + '&mint=' + encodeURIComponent(asset.mint) + '&symbol=' + encodeURIComponent(asset.symbol) + '&tradeSizeUsd=1000', { cache: 'no-store' });
       const data: CexResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
       setOrderBooks(Array.isArray(data.orderBooks) ? data.orderBooks : []);
+      setExecutionEstimate(data.executionEstimate || null);
       setCrossVenue(data.crossVenue || null);
       setCexWarnings(Array.isArray(data.warnings) ? data.warnings : []);
       setCexMessage(data.message || '');
@@ -149,6 +152,15 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
         <div>BUY {crossVenue.buyVenue} · SELL {crossVenue.sellVenue}</div>
         <small>{money(crossVenue.buyPriceUsd)} → {money(crossVenue.sellPriceUsd)} · {compact(crossVenue.dexLiquidityUsd)} DEX liquidity · {compact(crossVenue.cexVolume24hUsd)} CEX volume · {crossVenue.cexTrustScore} trust</small>
         <small>Gross last-trade price difference only — before fees, slippage and transfer checks</small>
+      </div>}
+      {executionEstimate && <div className="cross-venue-spread">
+        <span>ORDER-BOOK DEPTH ESTIMATE · ${executionEstimate.tradeSizeUsd.toLocaleString()} NOTIONAL</span>
+        <strong>{executionEstimate.feeStatus === 'configured' && executionEstimate.estimatedNetProfitUsd !== null ? money(executionEstimate.estimatedNetProfitUsd) : money(executionEstimate.grossProfitUsd)} {executionEstimate.feeStatus === 'configured' ? 'estimated net' : 'gross before fees'}</strong>
+        <div>BUY {executionEstimate.buyExchange} · SELL {executionEstimate.sellExchange}</div>
+        <small>{executionEstimate.tokenQuantity.toLocaleString(undefined, { maximumFractionDigits: 8 })} tokens · buy avg {money(executionEstimate.buyAveragePriceUsd)} · sell avg {money(executionEstimate.sellAveragePriceUsd)}</small>
+        <small>Buy cost {money(executionEstimate.buyCostUsd)} · sell proceeds {money(executionEstimate.sellProceedsUsd)} · gross {money(executionEstimate.grossProfitUsd)} ({executionEstimate.grossProfitPct.toFixed(3)}%)</small>
+        <small>{executionEstimate.feeStatus === 'configured' ? 'Estimated CEX taker fees: ' + money(executionEstimate.estimatedFeesUsd || 0) + ' at ' + executionEstimate.feeBps + ' bps per side.' : 'CEX fee assumption not configured; this is gross P&L before fees.'}</small>
+        <small>Depth-based snapshot estimate only. Excludes transfers, latency, network availability, taxes and unfilled-order risk.</small>
       </div>}
       {cexWarnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
       {cexError && <div className="spread-empty error-text">{cexError}</div>}
