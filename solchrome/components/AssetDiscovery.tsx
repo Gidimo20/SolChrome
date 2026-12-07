@@ -58,6 +58,8 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
   const [cexMessage, setCexMessage] = useState('');
   const [crossVenue, setCrossVenue] = useState<CrossVenue | null>(null);
   const [cexWarnings, setCexWarnings] = useState<string[]>([]);
+  const [tradeSizeInput, setTradeSizeInput] = useState('1000');
+  const [tradeSizeError, setTradeSizeError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,14 +82,14 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
     return () => controller.abort();
   }, []);
 
-  async function loadCexMarkets(asset: SolanaAsset) {
-    if (selectedCex?.id === asset.id) {
+  async function loadCexMarkets(asset: SolanaAsset, sizeUsd = 1000, force = false) {
+    if (selectedCex?.id === asset.id && !force) {
       setSelectedCex(null); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setExecutionEstimate(null); setDexCexEstimate(null); setCexWarnings([]);
       return;
     }
     setSelectedCex(asset); setCexMarkets([]); setOrderBooks([]); setExecutionEstimate(null); setDexCexEstimate(null); setCexError(''); setCexMessage(''); setCrossVenue(null); setCexWarnings([]); setCexLoading(true);
     try {
-      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id) + '&mint=' + encodeURIComponent(asset.mint) + '&symbol=' + encodeURIComponent(asset.symbol) + '&tradeSizeUsd=1000', { cache: 'no-store' });
+      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id) + '&mint=' + encodeURIComponent(asset.mint) + '&symbol=' + encodeURIComponent(asset.symbol) + '&tradeSizeUsd=' + encodeURIComponent(String(sizeUsd)), { cache: 'no-store' });
       const data: CexResponse = await response.json();
       if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
       setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
@@ -143,12 +145,27 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
         <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(asset.volume24hUsd)}</strong></div>
         <div className="asset-row-actions">
           <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(asset.mint)}>Check on SolChrome ↗</button>
-          <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(asset)}>{selectedCex?.id === asset.id ? 'Hide CEX' : 'CEX markets'}</button>
+          <button type="button" className="asset-markets-btn" onClick={() => { setTradeSizeInput('1000'); setTradeSizeError(''); loadCexMarkets(asset, 1000); }}>{selectedCex?.id === asset.id ? 'Hide CEX' : 'CEX markets'}</button>
         </div>
       </article>)}
     </div>}
     {selectedCex && <div className="cex-market-panel">
       <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
+      <form className="trade-size-control" onSubmit={event => {
+        event.preventDefault();
+        const size = Number(tradeSizeInput);
+        if (!Number.isFinite(size) || size < 10 || size > 100000) {
+          setTradeSizeError('Enter a trade size between $10 and $100,000.');
+          return;
+        }
+        setTradeSizeError('');
+        loadCexMarkets(selectedCex, size, true);
+      }}>
+        <label htmlFor="asset-trade-size">SIMULATED TRADE SIZE (USD)</label>
+        <div><span>$</span><input id="asset-trade-size" type="number" min="10" max="100000" step="10" value={tradeSizeInput} onChange={event => setTradeSizeInput(event.target.value)} /><button type="submit" disabled={cexLoading}> {cexLoading ? 'Updating…' : 'Recalculate'} </button></div>
+        <small>Applies to CEX depth and Jupiter DEX↔CEX quote estimates. Range: $10–$100,000.</small>
+        {tradeSizeError && <small className="error-text">{tradeSizeError}</small>}
+      </form>
       {cexLoading && <div className="spread-empty">Loading exchange tickers and Solana pool comparison…</div>}
       {crossVenue && <div className="cross-venue-spread">
         <span>INDICATIVE CROSS-VENUE SPREAD</span><strong>{crossVenue.grossSpreadPct.toFixed(3)}%</strong>
