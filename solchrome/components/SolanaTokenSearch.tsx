@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import BinanceNetworkCheck from '@/components/BinanceNetworkCheck';
+import ArbitrageMonitor from '@/components/ArbitrageMonitor';
 
 type PoolResult = {
   mint: string; name: string; symbol: string; coingeckoId: string | null;
@@ -150,6 +151,9 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <small>Applies to CEX depth and Jupiter DEX↔CEX quote estimates. Range: $10–$100,000.</small>
         {tradeSizeError && <small className="error-text">{tradeSizeError}</small>}
       </form>
+      {selectedCex.coingeckoId && <ArbitrageMonitor coinId={selectedCex.coingeckoId} mint={selectedCex.mint}
+        symbol={selectedCex.symbol} tradeSizeUsd={Number(tradeSizeInput) || 1000}
+        executionEstimate={executionEstimate} dexCexEstimate={dexCexEstimate} loading={cexLoading} />}
       {cexLoading && <div className="spread-empty">Loading exchange tickers and Solana pool comparison…</div>}
       {crossVenue && <div className="cross-venue-spread">
         <span>INDICATIVE CROSS-VENUE SPREAD</span><strong>{crossVenue.grossSpreadPct.toFixed(3)}%</strong>
