@@ -6,48 +6,65 @@ export const dynamic = 'force-dynamic';
 
 function config() {
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   return url && key ? { url: url.replace(/\/$/, ''), key } : null;
 }
 
 export async function POST() {
   const db = config();
-  if (!db) return NextResponse.json({ error: 'Shared chat and news bot are not configured.' }, { status: 503 });
+  if (!db) return NextResponse.json(
+    { error: 'News bot is not configured. Add SUPABASE_URL and the server-only SUPABASE_SERVICE_ROLE_KEY.' },
+    { status: 503 },
+  );
+
   try {
-    const latestResponse = await fetch(db.url + '/rest/v1/chat_messages?author_role=eq.news_bot&order=created_at.desc&limit=1&select=created_at', {
-      headers: { apikey: db.key, Authorization: 'Bearer ' + db.key },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
-    });
-    if (latestResponse.ok) {
-      const latest = await latestResponse.json();
-      if (latest[0]?.created_at) {
-        const ageMinutes = (Date.now() - Date.parse(latest[0].created_at)) / 60000;
-        if (ageMinutes < 30) return NextResponse.json({ ok: true, dropped: false });
+    const latestResponse = await fetch(
+      db.url + '/rest/v1/chat_messages?author_role=eq.news_bot&order=created_at.desc&limit=1&select=created_at',
+      {
+        headers: { apikey: db.key, Authorization: 'Bearer ' + db.key },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!latestResponse.ok) throw new Error('Could not check the latest news briefing.');
+
+    const latest = await latestResponse.json();
+    if (latest[0]?.created_at) {
+      const ageMinutes = (Date.now() - Date.parse(latest[0].created_at)) / 60000;
+      if (Number.isFinite(ageMinutes) && ageMinutes >= 0 && ageMinutes < 30) {
+        return NextResponse.json({ ok: true, published: false, reason: 'cooldown' });
       }
     }
 
     const news = await getMarketNews();
-    if (!news.length) return NextResponse.json({ ok: true, dropped: false });
-    const content = '30-minute market briefing:\\n' + news.slice(0, 6).map((item, index) =>
+    if (!news.length) return NextResponse.json({ ok: true, published: false, reason: 'no-headlines' });
+
+    const content = '30-minute market briefing:\n' + news.slice(0, 6).map((item, index) =>
       `${index + 1}. ${item.title}${item.url ? ' — ' + item.url : ''} (${item.source})`,
-    ).join('\\n');
-    const tags = ['news', 'coingecko', 'solana'];
+    ).join('\n');
     const response = await fetch(db.url + '/rest/v1/chat_messages', {
       method: 'POST',
       headers: {
         apikey: db.key,
         Authorization: 'Bearer ' + db.key,
         'Content-Type': 'application/json',
-        Prefer: 'return=representation',
+        Prefer: 'return=minimal',
       },
-      body: JSON.stringify([{ author_name: 'SolChrome News Bot', author_role: 'news_bot', content, tags }]),
+      body: JSON.stringify([{
+        author_name: 'SolChrome News Bot',
+        author_role: 'news_bot',
+        content,
+        tags: ['news', 'coingecko', 'solana'],
+      }]),
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error('Could not publish news briefing.');
-    return NextResponse.json({ ok: true, dropped: true });
+    return NextResponse.json({ ok: true, published: true });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not publish news briefing.' }, { status: 502 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Could not publish news briefing.' },
+      { status: 502 },
+    );
   }
 }
