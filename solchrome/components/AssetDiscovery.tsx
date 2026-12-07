@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import BinanceNetworkCheck from '@/components/BinanceNetworkCheck';
 
 type AssetType = 'stock' | 'etf' | 'commodity' | 'rwa';
 type SolanaAsset = {
@@ -26,7 +27,7 @@ type DiscoveryResponse = {
   limitations?: string;
   error?: string;
 };
-type CexMarket = { exchange: string; exchangeId: string; pair: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
+type CexMarket = { exchange: string; exchangeId: string; pair: string; baseAsset: string; targetAsset: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
 type CrossVenue = { buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number; grossSpreadUsdPerToken: number; grossSpreadPct: number; dexLiquidityUsd: number; dexVolume24hUsd: number; cexVolume24hUsd: number; cexTrustScore: string; classification: string };
 type CexResponse = { markets?: CexMarket[]; crossVenue?: CrossVenue | null; warnings?: string[]; message?: string; limitation?: string; error?: string };
 
@@ -152,7 +153,10 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       {cexMarkets.length > 0 && <div className="cex-market-list">
         {cexMarkets.map((market, index) => <div className="cex-market-row" key={market.exchangeId + market.pair + index}>
           <strong>{market.exchange}</strong><span>{market.pair}</span><b>{money(market.priceUsd)}</b><small>{compact(market.volume24hUsd)} 24h vol</small>
-          {market.tradeUrl ? <a href={market.tradeUrl} target="_blank" rel="noreferrer">Open ↗</a> : <span>—</span>}
+          <div className="cex-market-actions">
+            {market.tradeUrl ? <a href={market.tradeUrl} target="_blank" rel="noreferrer">Open ↗</a> : <span>—</span>}
+            {market.exchangeId === 'binance' && (market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() || market.targetAsset.toUpperCase() === selectedCex.symbol.toUpperCase()) && <BinanceNetworkCheck coin={market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() ? market.baseAsset : market.targetAsset} mint={selectedCex.mint} />}
+          </div>
         </div>)}
       </div>}
       <p className="fine-print">CEX tickers are matched to the CoinGecko asset ID, not proof of Solana-network deposit or withdrawal support. Verify the exchange's asset and network before considering any transfer.</p>
