@@ -147,9 +147,9 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
       {orderBooks.length > 0 && <div className="cex-market-list">
         <div className="eyebrow search-result-label">LIVE PUBLIC ORDER-BOOK SNAPSHOTS</div>
         {orderBooks.map(book => <div className="cex-market-row" key={book.exchangeId + book.pair + '-depth'}>
-          <strong>{book.exchange} · {book.pair}</strong><span>Bid {book.bestBid.toLocaleString()} / Ask {book.bestAsk.toLocaleString()} ${book.quoteAsset}</span>
+          <strong>{book.exchange} · {book.pair}</strong><span>Bid {book.bestBid.toLocaleString()} / Ask {book.bestAsk.toLocaleString()} {book.quoteAsset}</span>
           <b>{book.spreadPct.toFixed(3)}% spread</b>
-          <small>Top ${book.levels} levels · bid depth ${book.bidDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${book.quoteAsset} · ask depth ${book.askDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${book.quoteAsset}</small>
+          <small>Top {book.levels} levels · bid depth {book.bidDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} {book.quoteAsset} · ask depth {book.askDepthQuote.toLocaleString(undefined, { maximumFractionDigits: 2 })} {book.quoteAsset}</small>
         </div>)}
       </div>}
       <p className="fine-print">Exchange tickers are matched to the CoinGecko token ID. They do not establish Solana deposit or withdrawal support.</p>
