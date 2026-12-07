@@ -53,3 +53,28 @@
 .monitor-alert-controls button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:7px 9px;font:8px 'DM Mono';cursor:pointer}
 .monitor-alert-controls button:disabled{opacity:.65;cursor:default}
 .monitor-alert-controls small{font:8px 'DM Mono';color:#93a498}
+
+.opportunity-watchlist{margin:14px 0 18px;padding:13px;border:1px solid #35483c;border-radius:7px;background:#0b1411;display:flex;flex-direction:column;gap:10px}
+.watchlist-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.watchlist-heading>div{display:flex;flex-direction:column;gap:4px}
+.watchlist-heading strong{font-size:13px;color:#e1ebe4}
+.watchlist-heading small{font:8px 'DM Mono';color:#8fa195}
+.watchlist-count{font:8px 'DM Mono';color:#b6d4b4;border:1px solid #415a43;border-radius:20px;padding:5px 8px}
+.watchlist-controls{display:flex;gap:10px;flex-wrap:wrap}
+.watchlist-controls label{display:flex;flex:1;min-width:150px;flex-direction:column;gap:5px;font:8px 'DM Mono';letter-spacing:.5px;color:#94a69a}
+.watchlist-controls input,.watchlist-controls select{width:100%;min-width:0;background:#080e11;border:1px solid #34444a;border-radius:4px;padding:8px;color:#e2ece5;font:10px 'DM Mono'}
+.watchlist-row{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid #293b31;border-radius:5px;background:#101a15}
+.watchlist-asset{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.watchlist-asset strong{font-size:11px;color:#dce9df}
+.watchlist-asset strong span{color:#93a69a}
+.watchlist-asset small,.watchlist-row-foot small{font:8px 'DM Mono';color:#829489}
+.watchlist-status{align-self:flex-start;font:8px 'DM Mono';color:#e2c58e;border:1px solid #66583a;border-radius:20px;padding:5px 8px}
+.watchlist-status.watchlist-active{color:#c5f2ad;border-color:#55794d;background:#17251a}
+.watchlist-estimate{display:flex;flex-direction:column;gap:4px}
+.watchlist-estimate b{font:16px 'DM Mono';color:#c4efa9}
+.watchlist-estimate small,.watchlist-warning{font:8px 'DM Mono';color:#9bad9f}
+.watchlist-warning{color:#d9b78c}
+.watchlist-row-foot,.watchlist-footer{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.watchlist-row-foot button{border:1px solid #574544;background:#211615;color:#d7a8a0;border-radius:4px;padding:5px 8px;font:8px 'DM Mono';cursor:pointer}
+.watchlist-footer{font:8px 'DM Mono';color:#91a397;flex-wrap:wrap}
+@media(max-width:560px){.watchlist-heading,.watchlist-asset{align-items:flex-start;flex-direction:column}}
