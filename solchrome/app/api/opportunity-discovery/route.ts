@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
+import { getSolanaContractAddress } from '@/lib/rwa-platform';
 
 export const runtime = 'nodejs';
 export const revalidate = 300;
@@ -17,7 +18,7 @@ type PoolPayload = { data?: Pool[]; included?: Token[] };
 type TrendingResponse = { coins?: { item?: { id?: string; name?: string; symbol?: string } }[] };
 type CoinDetails = { id?: string; name?: string; symbol?: string; platforms?: Record<string, string> };
 type RwaMarket = { id?: string; name?: string; symbol?: string; asset_type?: string; tokenized_market_data?: { market_cap?: number | null; total_volume?: number | null } };
-type RwaDetails = { id?: string; name?: string; tokens?: { id?: string; name?: string; symbol?: string; platforms?: Record<string, string> }[] };
+type RwaDetails = { id?: string; name?: string; tokens?: { id?: string; name?: string; symbol?: string; platforms?: Record<string, string>; detail_platforms?: Record<string, { contract_address?: string | null } | undefined> }[] };
 type Candidate = {
   mint: string; name: string; symbol: string; coinId: string; liquidityUsd: number;
   volume24hUsd: number; poolName: string; dex: string; discoverySources: string[];
@@ -102,7 +103,7 @@ export async function GET(request: NextRequest) {
   );
   for (let index = 0; index < rwaDetails.length; index++) {
     for (const token of rwaDetails[index]?.tokens || []) {
-      const mint = validMint(token.platforms?.solana);
+      const mint = validMint(getSolanaContractAddress(token));
       if (!mint || !token.id) continue;
       const current = seeded.get(mint);
       const source = 'CoinGecko RWA catalogue';
