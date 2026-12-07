@@ -7,6 +7,7 @@ import RiskReport from '@/components/RiskReport';
 import SolChart from '@/components/SolChart';
 import ApiStatus from '@/components/ApiStatus';
 import CommunityChat from '@/components/CommunityChat';
+import TrendingTokens, { type TrendingCoin } from '@/components/TrendingTokens';
 
 type InjectedSolanaWallet = { publicKey?: { toString(): string }; connect: () => Promise<{ publicKey: { toString(): string } }>; disconnect?: () => Promise<void> | void; signTransaction: (transaction: VersionedTransaction) => Promise<VersionedTransaction> };
 declare global { interface Window { phantom?: { solana?: InjectedSolanaWallet }; solana?: InjectedSolanaWallet; solflare?: InjectedSolanaWallet; backpack?: { solana?: InjectedSolanaWallet } } }
@@ -15,7 +16,6 @@ function bytesToBase64(bytes: Uint8Array) { let binary = ''; for (let i = 0; i <
 
 type PriceResponse = { price?: number; source?: string; error?: string };
 type WhaleAlert = { label: string; signature: string; type: string; direction: string; solAmount: number; estimatedUsd: number | null; tokenTransfers: number; timestamp: number | null; description: string };
-type TrendingCoin = { id: string; name: string; symbol: string; market_cap_rank?: number; thumb?: string; data?: { price?: string; price_change_percentage_24h?: { usd?: number }; market_cap?: string } };
 type TrendingResponse = { coins?: TrendingCoin[]; error?: string };
 const SOL = 'So11111111111111111111111111111111111111112';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -188,7 +188,7 @@ export default function Home() {
           <article className="panel whale-panel" id="whales"><div className="panel-head"><div><div className="eyebrow">J · WHALE ALERTS</div><h2>Large wallet activity</h2><p>Recent large SOL or token transfers from configured watchlists.</p></div><span className="module-letter purple">J</span></div>{whales.length ? <><div className="alert-meta">Showing transfers above {money(whaleThreshold)} estimated value · refreshed every minute</div><div className="alert-list">{whales.slice(0,5).map((w,i)=><div className="alert-row" key={w.signature || i}><span className="alert-avatar">◎</span><span><strong>{w.label} · {w.direction}</strong><small>{w.signature ? `${w.signature.slice(0,8)}…${w.signature.slice(-5)}` : w.type} · {w.timestamp ? new Date(w.timestamp * 1000).toLocaleString() : 'Recent'}</small></span><b>{w.estimatedUsd !== null ? money(w.estimatedUsd) : `${w.solAmount} SOL`}</b></div>)}</div></> : <div className="empty-state compact"><div className="empty-icon">◉</div><strong>No qualifying large SOL transfers</strong><p>{whaleMessage}</p></div>}</article>
         </section>
 
-        <section className="panel trending-panel"><div className="panel-head"><div><div className="eyebrow">MARKET DISCOVERY</div><h2>Trending assets</h2><p>CoinGecko trending search results. Not a buy signal.</p></div><button className="refresh-btn" onClick={refreshTrending}>↻ Refresh</button></div>{trending.length ? <div className="trending-grid">{trending.slice(0,6).map((coin,i)=><div className="trending-item" key={coin.id}><span className="trend-rank">{i+1}</span><span className="trend-name"><strong>{coin.name}</strong><small>{coin.symbol.toUpperCase()}{coin.market_cap_rank ? ` · Rank #${coin.market_cap_rank}` : ''}</small></span><span className="trend-price">{coin.data?.price || '—'}<small className={(coin.data?.price_change_percentage_24h?.usd || 0) >= 0 ? 'positive' : 'negative'}>{coin.data?.price_change_percentage_24h?.usd !== undefined ? `${coin.data.price_change_percentage_24h.usd.toFixed(2)}%` : '—'}</small></span></div>)}</div> : <p className="empty-copy">{trendingMessage}</p>}</section>
+        <TrendingTokens coins={trending} message={trendingMessage} onRefresh={refreshTrending} />
 
         <section className="two-col tools-grid">
           <article className="panel" id="safety"><div className="panel-head"><div><div className="eyebrow">TOKEN SAFETY</div><h2>RugCheck lookup</h2><p>Inspect a Solana token mint before interacting.</p></div><span className="tool-icon">⬡</span></div><form className="inline-form" onSubmit={checkRisk}><input value={mint} onChange={e=>setMint(e.target.value)} placeholder="Paste token mint address" required/><button disabled={riskLoading}>{riskLoading ? 'Checking…' : 'Check token'}</button></form>{riskError && <p className="error-text">{riskError}</p>}{risk && <RiskReport report={risk} />}<p className="fine-print">Risk indicators are informational, not a guarantee that a token is safe.</p></article>
