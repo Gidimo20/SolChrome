@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 
@@ -17,7 +17,11 @@ type Payload = { data?: Pool[]; included?: Token[] };
 const number = (value: unknown) => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
 const stableSymbols = new Set(['USDC', 'USDT', 'USDG', 'USDS', 'USDE', 'DAI', 'USDC.E', 'UXD']);
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const requestedLiquidity = Number(request.nextUrl.searchParams.get('minLiquidityUsd') || 25000);
+  const requestedVolume = Number(request.nextUrl.searchParams.get('minVolume24hUsd') || 10000);
+  const minimumLiquidityUsd = Number.isFinite(requestedLiquidity) ? Math.min(1000000000, Math.max(0, requestedLiquidity)) : 25000;
+  const minimumVolume24hUsd = Number.isFinite(requestedVolume) ? Math.min(1000000000, Math.max(0, requestedVolume)) : 10000;
   try {
     const params = new URLSearchParams({ include: 'base_token,quote_token,dex', page: '1' });
     const response = await fetch(
@@ -40,7 +44,7 @@ export async function GET() {
       const attrs = pool.attributes || {};
       const liquidityUsd = number(attrs.reserve_in_usd);
       const volume24hUsd = number(attrs.volume_usd?.h24);
-      if (liquidityUsd < 25000 || volume24hUsd < 10000) continue;
+      if (liquidityUsd < minimumLiquidityUsd || volume24hUsd < minimumVolume24hUsd) continue;
       const base = included.get(pool.relationships?.base_token?.data?.id || '');
       const quote = included.get(pool.relationships?.quote_token?.data?.id || '');
       const tokenAttrs = base?.attributes;
@@ -63,7 +67,7 @@ export async function GET() {
     return NextResponse.json({
       source: 'CoinGecko Onchain trending Solana pools',
       fetchedAt: new Date().toISOString(),
-      filters: { minimumLiquidityUsd: 25000, minimumVolume24hUsd: 10000 },
+      filters: { minimumLiquidityUsd, minimumVolume24hUsd },
       candidateCount: assets.length,
       assets,
       limitation: 'Discovery is limited to CoinGecko-indexed trending pools and assets with a CoinGecko ID. It is not a complete Solana mint registry or a guarantee of CEX market availability.',
