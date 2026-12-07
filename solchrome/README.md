@@ -75,6 +75,13 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - It shows the last checked time, refresh state, recent checks and when a previously above-threshold opportunity is no longer above the threshold. Monitoring is limited to the currently selected asset while its market panel is mounted; it is not a chain-wide scanner or a websocket feed. Users can optionally enable browser notifications for newly detected above-threshold net opportunities.
 - This is near-live polling of independent provider snapshots, not atomic cross-exchange execution. API/provider caching, network latency, transfer and withdrawal restrictions, wallet/priority fees, changing liquidity and actual exchange fee tiers can invalidate a displayed estimate. It does not place or execute orders.
 
+
+### Multi-asset opportunity watchlist
+- The Solana token search results include a Monitor action for assets with a CoinGecko ID. Users can add up to five assets to a watchlist and remove them individually.
+- The watchlist polls the existing asset-market analysis for each selected mint at 60-second, 2-minute or 5-minute intervals. Requests are bounded to two assets at a time to reduce provider bursts; each token is evaluated using the CEX-to-CEX order-book estimate and Jupiter DEX-to-CEX quote estimate returned by the existing API.
+- A minimum net-profit threshold is configurable. Only estimates with a configured CEX taker-fee assumption can be marked above the net threshold; gross-only results are explicitly marked unverified. Each asset displays its latest check time, best estimate and snapshot status.
+- This is a user-curated watchlist, not an automatic chain-wide token discovery crawler. It is periodic polling of independent provider snapshots, not a WebSocket feed or synchronized executable order books. Provider quotas, cached data, network latency, transfer eligibility, wallet/priority fees, taxes and exchange-specific fees can materially change outcomes. No trades are executed.
+
 ### Whale alerts
 - `GET /api/whales` reads recent Helius Enhanced Transactions for the addresses in `HELIUS_WHALE_WALLETS`.
 - Large SOL transfers are valued using the CoinGecko SOL/USD reference price.
