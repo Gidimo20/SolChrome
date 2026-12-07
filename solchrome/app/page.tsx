@@ -6,6 +6,7 @@ import MarketScanner from '@/components/MarketScanner';
 import RiskReport from '@/components/RiskReport';
 import SolChart from '@/components/SolChart';
 import ApiStatus from '@/components/ApiStatus';
+import CommunityChat from '@/components/CommunityChat';
 
 type InjectedSolanaWallet = { publicKey?: { toString(): string }; connect: () => Promise<{ publicKey: { toString(): string } }>; disconnect?: () => Promise<void> | void; signTransaction: (transaction: VersionedTransaction) => Promise<VersionedTransaction> };
 declare global { interface Window { phantom?: { solana?: InjectedSolanaWallet }; solana?: InjectedSolanaWallet; solflare?: InjectedSolanaWallet; backpack?: { solana?: InjectedSolanaWallet } } }
@@ -164,7 +165,7 @@ export default function Home() {
     <aside className="sidebar">
       <a className="brand" href="#top"><span className="brand-mark">S</span><span>sol<span className="brand-light">chrome</span><small>ON-CHAIN MARKET INTELLIGENCE</small></span></a>
       <div className="side-label">WORKSPACE</div>
-      {['Overview', 'DEX comparison', 'Arbitrage scanner', 'Whale alerts', 'Token safety', 'Swap'].map((item, i) => <button key={item} onClick={() => { setActiveTab(item); document.getElementById(item === 'Token safety' ? 'safety' : item === 'Swap' ? 'swap' : item === 'Whale alerts' ? 'whales' : 'markets')?.scrollIntoView({ behavior: 'smooth' }); }} className={`nav-item ${activeTab === item ? 'selected' : ''}`}><span>{['◫','⇄','⌁','◉','⬡','↗'][i]}</span>{item}{i === 2 && <b className="nav-pill">M</b>}{i === 3 && <b className="nav-pill">J</b>}</button>)}
+      {['Overview', 'DEX comparison', 'Arbitrage scanner', 'Whale alerts', 'Token safety', 'Swap', 'Market chat'].map((item, i) => <button key={item} onClick={() => { setActiveTab(item); document.getElementById(item === 'Token safety' ? 'safety' : item === 'Swap' ? 'swap' : item === 'Whale alerts' ? 'whales' : item === 'Market chat' ? 'chat' : 'markets')?.scrollIntoView({ behavior: 'smooth' }); }} className={`nav-item ${activeTab === item ? 'selected' : ''}`}><span>{['◫','⇄','⌁','◉','⬡','↗','◌'][i]}</span>{item}{i === 2 && <b className="nav-pill">M</b>}{i === 3 && <b className="nav-pill">J</b>}</button>)}
       <div className="sidebar-bottom"><div className="network-dot"/> Solana Mainnet <span className="online">●</span><p>Built for traders who value clarity.</p><span className="version">SOLCHROME · EARLY ACCESS</span></div>
     </aside>
     <section className="main-area" id="top">
@@ -206,6 +207,7 @@ export default function Home() {
           </article>
         </section>
         <ApiStatus />
+        <CommunityChat />
         <footer><span>◎ SOLCHROME</span><span>Find Arbitrage. Follow Whales. Trade Smarter.</span><span>Early access · Solana Mainnet</span></footer>
       </div>
     </section>
