@@ -142,7 +142,7 @@ export async function GET(request: NextRequest) {
         mint: item.token.platforms?.solana || mint,
         name: item.token.name || item.underlyingName,
         symbol: (item.token.symbol || '').toUpperCase(),
-        coingeckoId: item.token.id,
+        coingeckoId: item.token.id as string,
         rwaId: item.rwaId,
         underlyingName: item.underlyingName,
         issuer: item.token.issuer_details?.name || 'Issuer not supplied',
