@@ -54,6 +54,17 @@ export async function GET() {
         return /tokenized.*(stock|etf|commodit|rwa|gold|silver)|xstocks|robinhood.*stock|ondo.*(stock|rwa)|stock.*token|rwa.*token/.test(id + ' ' + name);
       })
       .filter(category => Boolean(category.category_id))
+      .sort((a, b) => {
+        const priority = (category: Category) => {
+          const value = ((category.category_id || '') + ' ' + (category.name || '')).toLowerCase();
+          if (/xstocks|tokenized.*stock|robinhood.*stock/.test(value)) return 0;
+          if (/tokenized.*etf|exchange-traded/.test(value)) return 1;
+          if (/tokenized.*(commodit|gold|silver)/.test(value)) return 2;
+          if (/ondo|rwa/.test(value)) return 3;
+          return 4;
+        };
+        return priority(a) - priority(b);
+      })
       .slice(0, 5);
 
     if (!relevant.length) {
