@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import BinanceNetworkCheck from '@/components/BinanceNetworkCheck';
 import ArbitrageMonitor from '@/components/ArbitrageMonitor';
+import OpportunityWatchlist, { type WatchedAsset } from '@/components/OpportunityWatchlist';
 
 type PoolResult = {
   mint: string; name: string; symbol: string; coingeckoId: string | null;
@@ -52,6 +53,23 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
   const [cexWarnings, setCexWarnings] = useState<string[]>([]);
   const [tradeSizeInput, setTradeSizeInput] = useState('1000');
   const [tradeSizeError, setTradeSizeError] = useState('');
+  const [watchlist, setWatchlist] = useState<WatchedAsset[]>([]);
+  const [watchlistMessage, setWatchlistMessage] = useState('');
+
+  function addToWatchlist(asset: WatchedAsset) {
+    setWatchlistMessage('');
+    setWatchlist(current => {
+      if (current.some(item => item.mint === asset.mint)) {
+        setWatchlistMessage(asset.symbol + ' is already in your watchlist.');
+        return current;
+      }
+      if (current.length >= 5) {
+        setWatchlistMessage('The watchlist is limited to five assets to protect provider quotas. Remove one before adding another.');
+        return current;
+      }
+      return [...current, asset];
+    });
+  }
 
   async function loadCexMarkets(pool: CexLookup, sizeUsd = 1000, force = false) {
     if (!pool.coingeckoId) return;
@@ -102,6 +120,8 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
 
   return <section className="panel asset-discovery" id="solana-token-search">
     <div className="panel-head"><div><div className="eyebrow">COINGECKO ONCHAIN · GECKOTERMINAL</div><h2>Search Solana tokens</h2><p>Search by token name, ticker or mint address, including long-tail assets with indexed liquidity pools.</p></div><span className="chart-source">TOKEN SEARCH</span></div>
+    <OpportunityWatchlist assets={watchlist} onRemove={mint => setWatchlist(current => current.filter(asset => asset.mint !== mint))} />
+    {watchlistMessage && <p className="fine-print error-text">{watchlistMessage}</p>}
     <form className="market-search token-search-form" onSubmit={search}>
       <input aria-label="Search Solana tokens" value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. BONK, JUP, token name or mint address…" />
       <button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search tokens'}</button>
@@ -119,6 +139,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <div className="asset-row-actions">
           <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(token.mint)}>Scan this mint ↗</button>
           <button type="button" className="asset-markets-btn" onClick={() => { setTradeSizeInput('1000'); setTradeSizeError(''); loadCexMarkets(token, 1000); }}>{selectedCex?.mint === token.mint ? 'Hide CEX' : 'CEX markets'}</button>
+          <button type="button" className="asset-markets-btn" onClick={() => addToWatchlist({ mint: token.mint, name: token.underlyingName + ' · ' + token.name, symbol: token.symbol, coinId: token.coingeckoId })}>{watchlist.some(item => item.mint === token.mint) ? 'Added to monitor' : 'Monitor'}</button>
         </div>
       </article>)}
     </div></>}
@@ -130,6 +151,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <div className="asset-row-actions">
           <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(pool.mint)}>Scan this mint ↗</button>
           {pool.coingeckoId && <button type="button" className="asset-markets-btn" onClick={() => { setTradeSizeInput('1000'); setTradeSizeError(''); loadCexMarkets(pool, 1000); }}>{selectedCex?.mint === pool.mint ? 'Hide CEX' : 'CEX markets'}</button>}
+          {pool.coingeckoId && <button type="button" className="asset-markets-btn" onClick={() => addToWatchlist({ mint: pool.mint, name: pool.name, symbol: pool.symbol, coinId: pool.coingeckoId as string })}>{watchlist.some(item => item.mint === pool.mint) ? 'Added to monitor' : 'Monitor'}</button>}
         </div>
       </article>)}
     </div></>}
