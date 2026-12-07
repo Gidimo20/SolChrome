@@ -12,11 +12,28 @@ const money = (value: number) => value.toLocaleString('en-US', { style: 'currenc
 export default function OpportunityWatchlist({ assets, onRemove }: { assets: WatchedAsset[]; onRemove: (mint: string) => void }) {
   const [minimumProfit, setMinimumProfit] = useState('1');
   const [refreshSeconds, setRefreshSeconds] = useState('120');
+  const [tradeSizeUsd, setTradeSizeUsd] = useState('1000');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState('');
   const [results, setResults] = useState<Record<string, WatchResult>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [lastScan, setLastScan] = useState('');
   const inFlight = useRef(false);
   const previousAbove = useRef<Record<string, boolean>>({});
+
+  async function enableAlerts() {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotificationMessage('Browser notifications are not supported.');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationsEnabled(permission === 'granted');
+      setNotificationMessage(permission === 'granted' ? 'Alerts enabled for newly detected opportunities.' : 'Notification permission was not granted.');
+    } catch {
+      setNotificationMessage('Could not enable browser notifications.');
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -27,13 +44,15 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
       setRefreshing(true);
       const threshold = Number(minimumProfit);
       const validThreshold = Number.isFinite(threshold) && threshold >= 0 && threshold <= 100000;
+      const notional = Number(tradeSizeUsd);
+      const validNotional = Number.isFinite(notional) && notional >= 10 && notional <= 100000;
       const nextResults: Record<string, WatchResult> = {};
       try {
         for (let index = 0; index < assets.length; index += 2) {
           const batch = assets.slice(index, index + 2);
           const batchResults = await Promise.all(batch.map(async asset => {
             try {
-              const params = new URLSearchParams({ coinId: asset.coinId, mint: asset.mint, symbol: asset.symbol, tradeSizeUsd: '1000' });
+              const params = new URLSearchParams({ coinId: asset.coinId, mint: asset.mint, symbol: asset.symbol, tradeSizeUsd: String(validNotional ? notional : 1000) });
               const response = await fetch('/api/asset-markets?' + params.toString(), { cache: 'no-store' });
               const data = await response.json() as ApiResponse;
               if (!response.ok) throw new Error(data.error || 'Market data unavailable');
@@ -56,6 +75,12 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
               const wasAbove = previousAbove.current[asset.mint] || false;
               const status = above ? 'Above net-profit threshold' : wasAbove ? 'Opportunity disappeared' :
                 best && best.net === null ? 'Net profit unverified' : best ? 'Below threshold' : 'No depth-based estimate';
+              if (above && !wasAbove && notificationsEnabled && typeof window !== 'undefined'
+                && 'Notification' in window && Notification.permission === 'granted' && best) {
+                new Notification('SolChrome: ' + asset.symbol + ' opportunity', {
+                  body: best.source + ' · estimated net ' + money(best.net || 0) + ' at ' + money(best.tradeSizeUsd) + ' notional',
+                });
+              }
               previousAbove.current[asset.mint] = above;
               return { mint: asset.mint, checkedAt: data.fetchedAt || new Date().toISOString(), estimate: best, status,
                 error: data.warnings?.join(' ') } as WatchResult;
@@ -82,7 +107,7 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
       previousAbove.current = {};
     }
     return () => { active = false; if (timer) clearInterval(timer); };
-  }, [assets, refreshSeconds, minimumProfit]);
+  }, [assets, refreshSeconds, minimumProfit, tradeSizeUsd, notificationsEnabled]);
 
   return <section className="opportunity-watchlist">
     <div className="watchlist-heading">
@@ -90,7 +115,9 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
         <small>Monitor up to five selected Solana assets in parallel</small></div>
       <span className="watchlist-count">{assets.length}/5 ASSETS</span>
     </div>
+    <div className="watchlist-alerts"><button type="button" onClick={enableAlerts} disabled={notificationsEnabled}>{notificationsEnabled ? 'Browser alerts enabled' : 'Enable browser alerts'}</button>{notificationMessage && <small>{notificationMessage}</small>}</div>
     <div className="watchlist-controls">
+      <label>TRADE SIZE (USD)<input type="number" min="10" max="100000" step="10" value={tradeSizeUsd} onChange={event => setTradeSizeUsd(event.target.value)} /></label>
       <label>MINIMUM NET PROFIT (USD)<input type="number" min="0" max="100000" step="0.1" value={minimumProfit} onChange={event => setMinimumProfit(event.target.value)} /></label>
       <label>SCAN INTERVAL<select value={refreshSeconds} onChange={event => setRefreshSeconds(event.target.value)}>
         <option value="60">60 seconds</option><option value="120">2 minutes</option><option value="300">5 minutes</option>
@@ -114,7 +141,7 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
       </article>;
     })}
     <div className="watchlist-footer"><span>{refreshing ? 'Scanning watchlist…' : lastScan ? 'Last scan: ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for assets'}</span>
-      <span>Auto-refresh every {refreshSeconds}s</span></div>
+      <span>Auto-refresh every {refreshSeconds}s · Notional {money(Number(tradeSizeUsd) || 1000)}</span></div>
     <p className="fine-print">A net-profit signal is shown only when the configured CEX taker-fee assumption produces a net estimate. Gross-only spreads remain unverified. These are independent provider snapshots, not simultaneous executable liquidity; transfers, exchange deposit/withdrawal status, wallet and priority fees, latency and changing depth can invalidate results. No trades are executed.</p>
   </section>;
 }
