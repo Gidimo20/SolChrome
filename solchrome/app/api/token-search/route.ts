@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
+import { getSolanaContractAddress } from '@/lib/rwa-platform';
 
 export const runtime = 'nodejs';
 export const revalidate = 60;
@@ -20,6 +21,7 @@ type SearchResponse = { data?: PoolResource[]; included?: TokenResource[] };
 type RwaSearchResponse = { rwas?: { id?: string; name?: string; symbol?: string; asset_type?: string }[] };
 type RwaToken = {
   id?: string; name?: string; symbol?: string; platforms?: Record<string, string>;
+  detail_platforms?: Record<string, { contract_address?: string | null } | undefined>;
   issuer_details?: { id?: string; name?: string };
 };
 type RwaDetails = {
@@ -121,7 +123,7 @@ export async function GET(request: NextRequest) {
       const detail = details[index];
       if (!detail) continue;
       for (const token of detail.tokens || []) {
-        const mint = token.platforms?.solana?.trim();
+        const mint = getSolanaContractAddress(token);
         if (!mint || !token.id || found.has(mint)) continue;
         found.set(mint, {
           token, rwaId: detail.id || rwaMatches[index]?.id || '',
@@ -139,7 +141,7 @@ export async function GET(request: NextRequest) {
     rwaTokens = [...found.entries()].map(([mint, item]) => {
       const market = byId.get(item.token.id || '');
       return {
-        mint: item.token.platforms?.solana || mint,
+        mint,
         name: item.token.name || item.underlyingName,
         symbol: (item.token.symbol || '').toUpperCase(),
         coingeckoId: item.token.id as string,
