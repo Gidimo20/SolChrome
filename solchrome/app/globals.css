@@ -113,3 +113,9 @@
 .market-opportunity-dashboard .fine-print{margin-top:12px}
 @media(max-width:900px){.market-radar-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.market-radar-columns{display:none}.market-radar-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.market-radar-row>span,.market-radar-estimate{grid-column:1/-1}.market-radar-row>button{grid-column:2;grid-row:1}}
 @media(max-width:560px){.market-opportunity-dashboard{padding:13px}.market-opportunity-head{flex-direction:column}.market-radar-controls{grid-template-columns:1fr 1fr}.market-radar-row{grid-template-columns:1fr auto}.market-radar-row>button{grid-column:1/-1;grid-row:auto}.market-radar-actions span{margin-left:0}}
+
+.view-heading{padding:20px 4px 26px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.view-heading h1{font:600 clamp(28px,3vw,38px)/1.15 'Space Grotesk';letter-spacing:-1.3px;margin:0}
+.view-heading p{max-width:620px;color:#91a099;font-size:12px;line-height:1.7;margin:10px 0 0}
+.primary-btn{border:0;cursor:pointer;font-family:inherit}
+.hero-actions .text-link{padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit}

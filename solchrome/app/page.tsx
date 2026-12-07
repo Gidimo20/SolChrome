@@ -20,6 +20,14 @@ function bytesToBase64(bytes: Uint8Array) { let binary = ''; for (let i = 0; i <
 type PriceResponse = { price?: number; source?: string; error?: string };
 type WhaleAlert = { label: string; signature: string; type: string; direction: string; solAmount: number; estimatedUsd: number | null; tokenTransfers: number; timestamp: number | null; description: string };
 type TrendingResponse = { coins?: TrendingCoin[]; error?: string };
+type DashboardView = 'Overview' | 'Markets' | 'Alerts' | 'Tools' | 'Community';
+const dashboardViews: { id: DashboardView; icon: string }[] = [
+  { id: 'Overview', icon: '◫' },
+  { id: 'Markets', icon: '⇄' },
+  { id: 'Alerts', icon: '◉' },
+  { id: 'Tools', icon: '⬡' },
+  { id: 'Community', icon: '◌' },
+];
 const SOL = 'So11111111111111111111111111111111111111112';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
@@ -29,7 +37,7 @@ export default function Home() {
   const [priceSource, setPriceSource] = useState('Connecting');
   const [lastUpdated, setLastUpdated] = useState('Waiting for data');
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState('Overview');
+  const [activeTab, setActiveTab] = useState<DashboardView>('Overview');
   const [selectedMarketMint, setSelectedMarketMint] = useState('');
   const [mint, setMint] = useState('');
   const [risk, setRisk] = useState<any>(null);
@@ -93,6 +101,11 @@ export default function Home() {
   function selectAssetMint(value: string) {
     setSelectedMarketMint(value);
     setMint(value);
+  }
+
+  function navigateTo(view: DashboardView) {
+    setActiveTab(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function checkRisk(e: React.FormEvent) {
@@ -174,52 +187,64 @@ export default function Home() {
     <aside className="sidebar">
       <a className="brand" href="#top"><span className="brand-mark">S</span><span>sol<span className="brand-light">chrome</span><small>ON-CHAIN MARKET INTELLIGENCE</small></span></a>
       <div className="side-label">WORKSPACE</div>
-      {['Overview', 'DEX comparison', 'Arbitrage scanner', 'Whale alerts', 'Token safety', 'Swap', 'Market chat'].map((item, i) => <button key={item} onClick={() => { setActiveTab(item); document.getElementById(item === 'Token safety' ? 'safety' : item === 'Swap' ? 'swap' : item === 'Whale alerts' ? 'whales' : item === 'Market chat' ? 'chat' : 'markets')?.scrollIntoView({ behavior: 'smooth' }); }} className={`nav-item ${activeTab === item ? 'selected' : ''}`}><span>{['◫','⇄','⌁','◉','⬡','↗','◌'][i]}</span>{item}{i === 2 && <b className="nav-pill">M</b>}{i === 3 && <b className="nav-pill">J</b>}</button>)}
+      {dashboardViews.map(view => <button key={view.id} type="button" title={view.id} aria-current={activeTab === view.id ? 'page' : undefined} onClick={() => navigateTo(view.id)} className={`nav-item ${activeTab === view.id ? 'selected' : ''}`}><span>{view.icon}</span>{view.id}</button>)}
       <div className="sidebar-bottom"><div className="network-dot"/> Solana Mainnet <span className="online">●</span><p>Built for traders who value clarity.</p><span className="version">SOLCHROME · EARLY ACCESS</span></div>
     </aside>
     <section className="main-area" id="top">
       <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><span className="live-indicator"><i/> LIVE DATA</span><button className="wallet-btn" onClick={walletAddress ? disconnectWallet : connectWallet}>{walletAddress ? "◎ " + walletAddress.slice(0,4) + "…" + walletAddress.slice(-4) + " · Disconnect" : "◎ Connect wallet"}</button>{walletError && <span className="wallet-error" role="alert">{walletError}</span>}</div></header>
       <div className="content">
-        <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Compare DEX prices, spot potential spreads and follow large wallet activity — all in one clear dashboard.</p><div className="hero-actions"><a className="primary-btn" href="#markets">Explore markets <span>↗</span></a><a className="text-link" href="#whales">View whale activity →</a></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
-        <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div><button className="refresh-btn" onClick={refreshPrices} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh data'}</button></div>
-        <section className="stats-grid">
-          <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>{lastUpdated}</span></div></article>
-          <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
-          <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">60 sec</div><div className="stat-foot"><span>Automatic polling</span><span>Client interval</span></div></article>
-          <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
-        </section>
+        {activeTab === 'Overview' && <>
+          <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
+          <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div><button className="refresh-btn" onClick={refreshPrices} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh data'}</button></div>
+          <section className="stats-grid">
+            <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>{lastUpdated}</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">60 sec</div><div className="stat-foot"><span>Automatic polling</span><span>Client interval</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
+          </section>
+          <SolChart />
+          <TrendingTokens coins={trending} message={trendingMessage} onRefresh={refreshTrending} />
+          <ApiStatus />
+        </>}
 
-        <SolChart />
-        <AssetDiscovery onSelectMint={selectAssetMint} />
-        <SolanaTokenSearch onSelectMint={selectAssetMint} />
-        <MarketOpportunityDashboard onSelectMint={selectAssetMint} />
-        <MarketScanner selectedMint={selectedMarketMint} />
+        {activeTab === 'Markets' && <>
+          <div className="view-heading"><div className="eyebrow">MARKET WORKSPACE</div><h1>Discover & compare</h1><p>Explore Solana assets, inspect token markets, and compare DEX and CEX opportunities.</p></div>
+          <AssetDiscovery onSelectMint={selectAssetMint} />
+          <SolanaTokenSearch onSelectMint={selectAssetMint} />
+          <MarketOpportunityDashboard onSelectMint={selectAssetMint} />
+          <MarketScanner selectedMint={selectedMarketMint} />
+          <article className="panel scanner-panel"><div className="panel-head"><div><div className="eyebrow">ARBITRAGE SCANNER</div><h2>Spread opportunities</h2><p>Potential buy-low / sell-high routes.</p></div><span className="module-letter">M</span></div><div className="scanner-method"><div className="empty-icon">⌁</div><strong>Indicative spread detection is live</strong><p>The DEX comparison above identifies the cheapest and most expensive qualifying pools. A spread is not a guaranteed trade: final execution must include pool fees, slippage, price impact, network costs and a fresh Jupiter quote.</p><a href="#markets">Open live DEX comparison →</a><span className="muted-chip">GROSS SPOT SPREAD · NOT NET PROFIT</span></div></article>
+        </>}
 
-        <section className="two-col">
-          <article className="panel scanner-panel"><div className="panel-head"><div><div className="eyebrow">M · ARBITRAGE SCANNER</div><h2>Spread opportunities</h2><p>Potential buy-low / sell-high routes.</p></div><span className="module-letter">M</span></div><div className="scanner-method"><div className="empty-icon">⌁</div><strong>Indicative spread detection is live</strong><p>The DEX comparison above identifies the cheapest and most expensive qualifying pools. A spread is not a guaranteed trade: final execution must include pool fees, slippage, price impact, network costs and a fresh Jupiter quote.</p><a href="#markets">Open live DEX comparison →</a><span className="muted-chip">GROSS SPOT SPREAD · NOT NET PROFIT</span></div></article>
-          <article className="panel whale-panel" id="whales"><div className="panel-head"><div><div className="eyebrow">J · WHALE ALERTS</div><h2>Large wallet activity</h2><p>Recent large SOL or token transfers from configured watchlists.</p></div><span className="module-letter purple">J</span></div>{whales.length ? <><div className="alert-meta">Showing transfers above {money(whaleThreshold)} estimated value · refreshed every minute</div><div className="alert-list">{whales.slice(0,5).map((w,i)=><div className="alert-row" key={w.signature || i}><span className="alert-avatar">◎</span><span><strong>{w.label} · {w.direction}</strong><small>{w.signature ? `${w.signature.slice(0,8)}…${w.signature.slice(-5)}` : w.type} · {w.timestamp ? new Date(w.timestamp * 1000).toLocaleString() : 'Recent'}</small></span><b>{w.estimatedUsd !== null ? money(w.estimatedUsd) : `${w.solAmount} SOL`}</b></div>)}</div></> : <div className="empty-state compact"><div className="empty-icon">◉</div><strong>No qualifying large SOL transfers</strong><p>{whaleMessage}</p></div>}</article>
-        </section>
+        {activeTab === 'Alerts' && <>
+          <div className="view-heading"><div className="eyebrow">ON-CHAIN MONITORING</div><h1>Whale alerts</h1><p>Recent large transfers from the Solana wallets configured in your watchlist.</p></div>
+          <article className="panel whale-panel" id="whales"><div className="panel-head"><div><div className="eyebrow">WHALE ACTIVITY</div><h2>Large wallet activity</h2><p>Recent large SOL or token transfers from configured watchlists.</p></div><span className="module-letter purple">J</span></div>{whales.length ? <><div className="alert-meta">Showing transfers above {money(whaleThreshold)} estimated value · refreshed every minute</div><div className="alert-list">{whales.slice(0,5).map((w,i)=><div className="alert-row" key={w.signature || i}><span className="alert-avatar">◎</span><span><strong>{w.label} · {w.direction}</strong><small>{w.signature ? `${w.signature.slice(0,8)}…${w.signature.slice(-5)}` : w.type} · {w.timestamp ? new Date(w.timestamp * 1000).toLocaleString() : 'Recent'}</small></span><b>{w.estimatedUsd !== null ? money(w.estimatedUsd) : `${w.solAmount} SOL`}</b></div>)}</div></> : <div className="empty-state compact"><div className="empty-icon">◉</div><strong>No qualifying large SOL transfers</strong><p>{whaleMessage}</p></div>}</article>
+        </>}
 
-        <TrendingTokens coins={trending} message={trendingMessage} onRefresh={refreshTrending} />
+        {activeTab === 'Tools' && <>
+          <div className="view-heading"><div className="eyebrow">TRADING TOOLS</div><h1>Inspect & trade</h1><p>Check token risk or request and review a Jupiter swap quote.</p></div>
+          <section className="two-col tools-grid">
+            <article className="panel" id="safety"><div className="panel-head"><div><div className="eyebrow">TOKEN SAFETY</div><h2>RugCheck lookup</h2><p>Inspect a Solana token mint before interacting.</p></div><span className="tool-icon">⬡</span></div><form className="inline-form" onSubmit={checkRisk}><input value={mint} onChange={e=>setMint(e.target.value)} placeholder="Paste token mint address" required/><button disabled={riskLoading}>{riskLoading ? 'Checking…' : 'Check token'}</button></form>{riskError && <p className="error-text">{riskError}</p>}{risk && <RiskReport report={risk} />}<p className="fine-print">Risk indicators are informational, not a guarantee that a token is safe.</p></article>
+            <article className="panel" id="swap">
+              <div className="panel-head"><div><div className="eyebrow">JUPITER SWAP API V2</div><h2>Swap SOL to USDC</h2><p>Get a quote, review the fresh order and approve it in your wallet.</p></div><span className="tool-icon">↗</span></div>
+              <form className="swap-form" onSubmit={getQuote}>
+                <label>YOU PAY <span>SOL</span></label><input type="number" min="0.000000001" step="0.000000001" value={swapAmount} onChange={e=>setSwapAmount(e.target.value)} required/>
+                <div className="swap-arrow">↓</div><div className="receive-box"><span>YOU RECEIVE</span><strong>USDC</strong></div>
+                <button className="full-btn" disabled={quoteLoading}>{quoteLoading ? 'Getting quote…' : 'Get Jupiter quote'}</button>
+              </form>
+              {quote && <div className="quote-result">{quote.error ? <span className="error-text">{quote.error}</span> : <>Indicative output: <strong>{(Number(quote.outAmount)/1e6).toLocaleString('en-US',{maximumFractionDigits:4})} USDC</strong><small>Router: {quote.router || 'Jupiter'} · Price impact: {quote.priceImpactPct ? (Number(quote.priceImpactPct)*100).toFixed(3)+'%' : 'Not reported'}</small><small>Execution requests a fresh order. Nothing is signed until you approve in your connected wallet.</small></>}</div>}
+              {walletAddress && quote && !quote.error && <button className="full-btn execute-btn" disabled={quoteLoading} onClick={executeSwap}>{quoteLoading ? 'Processing…' : 'Review & sign swap in wallet'}</button>}
+              {swapStatus && <p className="swap-status">{swapStatus.startsWith('Swap confirmed:') ? <a href={'https://solscan.io/tx/' + swapStatus.replace('Swap confirmed: ', '')} target="_blank" rel="noreferrer">{swapStatus} ↗</a> : swapStatus}</p>}
+              {walletError && <p className="error-text" role="alert">{walletError}</p>}
+              <p className="fine-print">Jupiter executes only after wallet approval. Review the token pair, amount and output in your wallet before signing. Requires JUPITER_API_KEY for execution.</p>
+            </article>
+          </section>
+        </>}
 
-        <section className="two-col tools-grid">
-          <article className="panel" id="safety"><div className="panel-head"><div><div className="eyebrow">TOKEN SAFETY</div><h2>RugCheck lookup</h2><p>Inspect a Solana token mint before interacting.</p></div><span className="tool-icon">⬡</span></div><form className="inline-form" onSubmit={checkRisk}><input value={mint} onChange={e=>setMint(e.target.value)} placeholder="Paste token mint address" required/><button disabled={riskLoading}>{riskLoading ? 'Checking…' : 'Check token'}</button></form>{riskError && <p className="error-text">{riskError}</p>}{risk && <RiskReport report={risk} />}<p className="fine-print">Risk indicators are informational, not a guarantee that a token is safe.</p></article>
-          <article className="panel" id="swap">
-            <div className="panel-head"><div><div className="eyebrow">JUPITER SWAP API V2</div><h2>Swap SOL to USDC</h2><p>Get a quote, review the fresh order and approve it in your wallet.</p></div><span className="tool-icon">↗</span></div>
-            <form className="swap-form" onSubmit={getQuote}>
-              <label>YOU PAY <span>SOL</span></label><input type="number" min="0.000000001" step="0.000000001" value={swapAmount} onChange={e=>setSwapAmount(e.target.value)} required/>
-              <div className="swap-arrow">↓</div><div className="receive-box"><span>YOU RECEIVE</span><strong>USDC</strong></div>
-              <button className="full-btn" disabled={quoteLoading}>{quoteLoading ? 'Getting quote…' : 'Get Jupiter quote'}</button>
-            </form>
-            {quote && <div className="quote-result">{quote.error ? <span className="error-text">{quote.error}</span> : <>Indicative output: <strong>{(Number(quote.outAmount)/1e6).toLocaleString('en-US',{maximumFractionDigits:4})} USDC</strong><small>Router: {quote.router || 'Jupiter'} · Price impact: {quote.priceImpactPct ? (Number(quote.priceImpactPct)*100).toFixed(3)+'%' : 'Not reported'}</small><small>Execution requests a fresh order. Nothing is signed until you approve in your connected wallet.</small></>}</div>}
-            {walletAddress && quote && !quote.error && <button className="full-btn execute-btn" disabled={quoteLoading} onClick={executeSwap}>{quoteLoading ? 'Processing…' : 'Review & sign swap in wallet'}</button>}
-            {swapStatus && <p className="swap-status">{swapStatus.startsWith('Swap confirmed:') ? <a href={'https://solscan.io/tx/' + swapStatus.replace('Swap confirmed: ', '')} target="_blank" rel="noreferrer">{swapStatus} ↗</a> : swapStatus}</p>}
-            {walletError && <p className="error-text" role="alert">{walletError}</p>}
-            <p className="fine-print">Jupiter executes only after wallet approval. Review the token pair, amount and output in your wallet before signing. Requires JUPITER_API_KEY for execution.</p>
-          </article>
-        </section>
-        <ApiStatus />
-        <CommunityChat />
+        {activeTab === 'Community' && <>
+          <div className="view-heading"><div className="eyebrow">COMMUNITY</div><h1>Market chat</h1><p>Discuss market activity with the SolChrome community.</p></div>
+          <CommunityChat />
+        </>}
         <footer><span>◎ SOLCHROME</span><span>Find Arbitrage. Follow Whales. Trade Smarter.</span><span>Early access · Solana Mainnet</span></footer>
       </div>
     </section>
