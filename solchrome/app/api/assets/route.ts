@@ -95,7 +95,7 @@ export async function GET() {
           300,
         )
       : [];
-    const marketById = new Map((Array.isArray(marketData) ? marketData : []).map(coin => [coin.id || '', coin]));
+    const marketById = new Map<string, MarketCoin>((Array.isArray(marketData) ? marketData : []).map(coin => [coin.id || '', coin] as [string, MarketCoin]));
 
     const seenMints = new Set<string>();
     const assets = [...tokenCandidates.entries()].flatMap(([mintKey, item]) => {
