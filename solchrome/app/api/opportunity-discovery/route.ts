@@ -47,18 +47,20 @@ export async function GET(request: NextRequest) {
       if (liquidityUsd < minimumLiquidityUsd || volume24hUsd < minimumVolume24hUsd) continue;
       const base = included.get(pool.relationships?.base_token?.data?.id || '');
       const quote = included.get(pool.relationships?.quote_token?.data?.id || '');
-      const tokenAttrs = base?.attributes;
-      const mint = tokenAttrs?.address?.trim() || '';
-      const symbol = (tokenAttrs?.symbol || '').toUpperCase();
-      const coinId = tokenAttrs?.coingecko_coin_id || '';
-      if (!mint || !coinId || !symbol || stableSymbols.has(symbol) || stableSymbols.has((quote?.attributes?.symbol || '').toUpperCase())) continue;
-      try { new PublicKey(mint); } catch { continue; }
-      const current = candidates.get(mint);
-      if (!current || liquidityUsd > current.liquidityUsd) {
-        candidates.set(mint, {
-          mint, name: tokenAttrs?.name || symbol, symbol, coinId, liquidityUsd, volume24hUsd,
-          poolName: attrs.name || '', dex: (pool.relationships?.dex?.data?.id || '').replace(/^solana_/, ''),
-        });
+      for (const token of [base, quote]) {
+        const tokenAttrs = token?.attributes;
+        const mint = tokenAttrs?.address?.trim() || '';
+        const symbol = (tokenAttrs?.symbol || '').toUpperCase();
+        const coinId = tokenAttrs?.coingecko_coin_id || '';
+        if (!mint || !coinId || !symbol || stableSymbols.has(symbol)) continue;
+        try { new PublicKey(mint); } catch { continue; }
+        const current = candidates.get(mint);
+        if (!current || liquidityUsd > current.liquidityUsd) {
+          candidates.set(mint, {
+            mint, name: tokenAttrs?.name || symbol, symbol, coinId, liquidityUsd, volume24hUsd,
+            poolName: attrs.name || '', dex: (pool.relationships?.dex?.data?.id || '').replace(/^solana_/, ''),
+          });
+        }
       }
     }
     const assets = [...candidates.values()]
