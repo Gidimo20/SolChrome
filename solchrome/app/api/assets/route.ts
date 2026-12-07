@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
+import { getSolanaContractAddress } from '@/lib/rwa-platform';
 
 export const runtime = 'nodejs';
 export const revalidate = 3600;
@@ -12,6 +13,7 @@ type RwaMarket = {
 type RwaToken = {
   id?: string; name?: string; symbol?: string;
   platforms?: Record<string, string>;
+  detail_platforms?: Record<string, { contract_address?: string | null } | undefined>;
   issuer_details?: { id?: string; name?: string };
 };
 type RwaDetails = { id?: string; name?: string; asset_type?: 'stock' | 'etf' | 'commodity'; tokens?: RwaToken[] };
@@ -73,7 +75,7 @@ export async function GET() {
       const market = candidates[index];
       if (!detail || !market) continue;
       for (const token of detail.tokens || []) {
-        const mint = token.platforms?.solana?.trim();
+        const mint = getSolanaContractAddress(token);
         if (!mint || !token.id) continue;
         const key = mint;
         if (!tokenCandidates.has(key)) {
@@ -99,7 +101,7 @@ export async function GET() {
 
     const seenMints = new Set<string>();
     const assets = [...tokenCandidates.entries()].flatMap(([mintKey, item]) => {
-      const mint = item.token.platforms?.solana?.trim() || '';
+      const mint = getSolanaContractAddress(item.token);
       if (!mint || seenMints.has(mintKey)) return [];
       seenMints.add(mintKey);
       const market = marketById.get(item.token.id || '');
@@ -132,7 +134,7 @@ export async function GET() {
       message: assets.length
         ? ''
         : 'No Solana token contracts were found in the first 20 highest-market-cap tokenized RWAs returned by CoinGecko.',
-      limitations: 'This catalogue checks a bounded top-30 RWA market-cap sample per refresh to protect API quotas. It is not a complete list of all RWAs or Solana tokens. Use Solana token search for other indexed pools. Tokenized assets are not necessarily direct ownership of the underlying security.',
+      limitations: 'This catalogue checks a bounded top-20 RWA market-cap sample per refresh to protect API quotas. It is not a complete list of all RWAs or Solana tokens. Use Solana token search for other indexed pools. Tokenized assets are not necessarily direct ownership of the underlying security.',
     }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' } });
   } catch (error) {
     const status = (error as Error & { status?: number }).status;
