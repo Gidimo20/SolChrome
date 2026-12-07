@@ -14,21 +14,65 @@ type ChatMessage = {
 
 type BotHeadline = {
   title: string;
-  source: string;
-  url: string;
+  source?: string;
+  url?: string;
 };
 
-function parseBotBriefing(content: string): BotHeadline[] | null {
-  const lines = content.replaceAll('\\n', '\n').trim().split('\n').map(line => line.trim()).filter(Boolean);
-  if (!/^30-minute market briefing:$/i.test(lines[0] || '')) return null;
+type BotBriefing = {
+  tone: 'bullish' | 'bearish' | 'neutral';
+  trending: BotHeadline[];
+  headlines: BotHeadline[];
+};
 
-  const headlines: BotHeadline[] = [];
+function parseBotBriefing(content: string): BotBriefing | null {
+  const lines = content.replaceAll('\\n', '\n').trim().split('\n').map(line => line.trim()).filter(Boolean);
+  const header = lines[0]?.match(/^([🟢🔴⚪]) 30-Minute Market Briefing$/);
+  if (header) {
+    const briefing: BotBriefing = {
+      tone: header[1] === '🟢' ? 'bullish' : header[1] === '🔴' ? 'bearish' : 'neutral',
+      trending: [],
+      headlines: [],
+    };
+    let section: 'trending' | 'headlines' | null = null;
+
+    for (const line of lines.slice(1)) {
+      if (line === '🔥 Trending on CoinGecko:') {
+        section = 'trending';
+        continue;
+      }
+      if (line === '📰 Top News:') {
+        section = 'headlines';
+        continue;
+      }
+      if (section === 'trending') {
+        const match = line.match(/^\d+\.\s+(.*?)(?:\s+—\s+(https?:\/\/\S+))?$/);
+        if (!match) return null;
+        briefing.trending.push({ title: match[1], url: match[2], source: 'CoinGecko' });
+      } else if (section === 'headlines') {
+        const match = line.match(/^•\s+(.*?)(?:\s+—\s+(https?:\/\/\S+)\s+\(([^()]*)\))?$/);
+        if (!match) return null;
+        briefing.headlines.push({ title: match[1], url: match[2], source: match[3] });
+      } else {
+        return null;
+      }
+    }
+    return briefing;
+  }
+
+  if (!/^30-minute market briefing:$/i.test(lines[0] || '')) return null;
+  const legacyBriefing: BotBriefing = { tone: 'neutral', trending: [], headlines: [] };
   for (const line of lines.slice(1)) {
     const match = line.replace(/^\d+\.\s*/, '').match(/^(.*?)\s+—\s+(https?:\/\/\S+)\s+\(([^()]*)\)$/);
     if (!match) return null;
-    headlines.push({ title: match[1], url: match[2], source: match[3] });
+    const headline = { title: match[1], url: match[2], source: match[3] };
+    if (headline.source === 'CoinGecko') {
+      headline.title = headline.title.replace(/ is trending on CoinGecko$/i, '');
+      legacyBriefing.trending.push(headline);
+    } else {
+      legacyBriefing.headlines.push(headline);
+    }
   }
-  return headlines.length ? headlines : null;
+  return legacyBriefing.trending.length || legacyBriefing.headlines.length ? legacyBriefing : null;
 }
 
 function userKey() {
@@ -130,26 +174,38 @@ export default function CommunityChat() {
                 <div className="chat-tags">{(message.tags || []).map(tag => <span key={tag}>#{tag}</span>)}</div>
               )}
               {briefing ? (
-                <div className="my-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <strong className="text-[10px] uppercase tracking-[1px] text-[#c5d6c6]">Market briefing</strong>
-                    <span className="font-mono text-[8px] text-[#819087]">{briefing.length} updates</span>
+                <div className="my-3 space-y-3">
+                  <div className="font-semibold text-[12px] text-[#e2ebe4]">
+                    <span role="img" aria-label={`${briefing.tone} market tone`}>
+                      {briefing.tone === 'bullish' ? '🟢' : briefing.tone === 'bearish' ? '🔴' : '⚪'}
+                    </span>{' '}
+                    30-Minute Market Briefing
                   </div>
-                  <div className="grid gap-2">
-                    {briefing.map((headline, index) => (
-                      <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-2.5 rounded-md border border-[#27342a] bg-[#0b120e] p-2.5" key={`${headline.source}-${headline.title}-${index}`}>
-                        <span className="pt-0.5 font-mono text-[9px] text-[#a8f36a]">{String(index + 1).padStart(2, '0')}</span>
-                        <div className="min-w-0">
-                          <div className="break-words text-[11px] leading-5 text-[#e2ebe4]">{headline.title}</div>
-                          <div className="mt-2 flex items-center justify-between gap-3">
-                            <span className="text-[9px] text-[#819087]">{headline.source}</span>
-                            <a className="whitespace-nowrap font-mono text-[9px] text-[#a8f36a] hover:underline" href={headline.url} target="_blank" rel="noreferrer">
-                              Read source <span aria-hidden="true">↗</span>
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                  <div>
+                    <div className="mb-1 text-[11px] font-semibold text-[#d7e2da]">🔥 Trending on CoinGecko:</div>
+                    {briefing.trending.length ? (
+                      <ol className="list-inside list-decimal space-y-0.5 pl-1 text-[11px] leading-5 text-[#bdc8c1]">
+                        {briefing.trending.map((item, index) => (
+                          <li key={`${item.title}-${index}`}>
+                            {item.url ? <a className="hover:text-[#a8f36a] hover:underline" href={item.url} target="_blank" rel="noreferrer">{item.title}</a> : item.title}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : <div className="pl-1 text-[10px] text-[#819087]">No trending assets available.</div>}
+                  </div>
+                  <div>
+                    <div className="mb-1 text-[11px] font-semibold text-[#d7e2da]">📰 Top News:</div>
+                    {briefing.headlines.length ? (
+                      <ul className="space-y-1 pl-1 text-[11px] leading-5 text-[#bdc8c1]">
+                        {briefing.headlines.map((item, index) => (
+                          <li className="break-words" key={`${item.source}-${item.title}-${index}`}>
+                            <span aria-hidden="true">• </span>
+                            {item.url ? <a className="hover:text-[#a8f36a] hover:underline" href={item.url} target="_blank" rel="noreferrer">{item.title}</a> : item.title}
+                            {item.source && <span className="ml-1 text-[9px] text-[#819087]">({item.source})</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <div className="pl-1 text-[10px] text-[#819087]">No headlines available.</div>}
                   </div>
                 </div>
               ) : (
