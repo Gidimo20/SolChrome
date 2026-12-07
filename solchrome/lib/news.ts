@@ -9,7 +9,7 @@ export type NewsItem = {
 
 function htmlText(value: string) {
   return value
-    .replace(/<!\\[CDATA\\[|\\]\\]>/g, '')
+    .replace(/<!\[CDATA\[|\]\]>/g, '')
     .replace(/<[^>]*>/g, '')
     .replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"')
@@ -32,7 +32,7 @@ export async function getMarketNews(): Promise<NewsItem[]> {
         const item = entry.item;
         if (!item?.name) continue;
         news.push({
-          title: `${item.name} (${String(item.symbol || '').toUpperCase()}) is trending on CoinGecko`,
+          title: item.name + ' (' + String(item.symbol || '').toUpperCase() + ') is trending on CoinGecko',
           source: 'CoinGecko',
           url: item.id ? 'https://www.coingecko.com/en/coins/' + encodeURIComponent(item.id) : 'https://www.coingecko.com/',
           publishedAt: new Date().toISOString(),
@@ -56,11 +56,11 @@ export async function getMarketNews(): Promise<NewsItem[]> {
       });
       if (!response.ok) return;
       const xml = await response.text();
-      const items = xml.match(/<item[\\s\\S]*?<\\/item>/gi)?.slice(0, 4) || [];
+      const items = xml.match(/<item[\s\S]*?<\/item>/gi)?.slice(0, 4) || [];
       for (const item of items) {
-        const title = item.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1];
-        const link = item.match(/<link[^>]*>([\\s\\S]*?)<\\/link>/i)?.[1];
-        const date = item.match(/<(?:pubDate|dc:date)[^>]*>([\\s\\S]*?)<\\/(?:pubDate|dc:date)>/i)?.[1];
+        const title = item.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+        const link = item.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1];
+        const date = item.match(/<(?:pubDate|dc:date)[^>]*>([\s\S]*?)<\/(?:pubDate|dc:date)>/i)?.[1];
         if (!title) continue;
         news.push({
           title: htmlText(title),
