@@ -89,8 +89,8 @@ export async function GET(request: NextRequest) {
         const symbol = (token?.attributes?.symbol || '').toUpperCase();
         const matches = address.toLowerCase().includes(term)
           || name.toLowerCase().includes(term) || symbol.toLowerCase().includes(term);
-        if (!address || !matches || seen.has(address.toLowerCase())) return [];
-        seen.add(address.toLowerCase());
+        if (!address || !matches || seen.has(address)) return [];
+        seen.add(address);
         return [{
           mint: address, name, symbol,
           coingeckoId: token?.attributes?.coingecko_coin_id || null,
@@ -122,8 +122,8 @@ export async function GET(request: NextRequest) {
       if (!detail) continue;
       for (const token of detail.tokens || []) {
         const mint = token.platforms?.solana?.trim();
-        if (!mint || !token.id || found.has(mint.toLowerCase())) continue;
-        found.set(mint.toLowerCase(), {
+        if (!mint || !token.id || found.has(mint)) continue;
+        found.set(mint, {
           token, rwaId: detail.id || rwaMatches[index]?.id || '',
           underlyingName: detail.name || rwaMatches[index]?.name || 'Real-world asset',
           assetType: detail.asset_type || rwaMatches[index]?.asset_type || 'rwa',
