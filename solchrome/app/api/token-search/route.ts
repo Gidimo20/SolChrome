@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
   const poolParams = new URLSearchParams({ query, network: 'solana', include: 'base_token,quote_token,dex', page: '1' });
   try {
     const payload = await getJson<SearchResponse>('/onchain/search/pools?' + poolParams.toString(), 60);
-    const included = new Map((payload.included || []).map(item => [item.id || '', item]));
+    const included = new Map<string, TokenResource>((payload.included || []).map(item => [item.id || '', item] as [string, TokenResource]));
     const seen = new Set<string>();
     const term = query.toLowerCase();
     pools = (payload.data || []).flatMap(pool => {
@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
     const marketData = ids.length
       ? await getJson<MarketCoin[]>('/coins/markets?vs_currency=usd&ids=' + ids.map(encodeURIComponent).join(',') + '&per_page=250&page=1&sparkline=false', 300)
       : [];
-    const byId = new Map((Array.isArray(marketData) ? marketData : []).map(item => [item.id || '', item]));
+    const byId = new Map<string, MarketCoin>((Array.isArray(marketData) ? marketData : []).map(item => [item.id || '', item] as [string, MarketCoin]));
     rwaTokens = [...found.entries()].map(([mint, item]) => {
       const market = byId.get(item.token.id || '');
       return {
