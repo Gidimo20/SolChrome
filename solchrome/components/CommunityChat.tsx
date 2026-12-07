@@ -92,7 +92,7 @@ export default function CommunityChat() {
         <div>
           <div className="eyebrow">COMMUNITY + NEWS BOT</div>
           <h2>SolChrome market chat</h2>
-          <p>CoinGecko and RSS market headlines, posted every 30 minutes. Shared chat requires Supabase configuration.</p>
+          <p>CoinGecko and RSS market headlines are posted every 30 minutes. Use #tags to label messages.</p>
         </div>
         <span className="chart-source">LIVE CHAT</span>
       </div>

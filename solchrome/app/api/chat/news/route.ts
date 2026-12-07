@@ -10,6 +10,26 @@ function config() {
   return url && key ? { url: url.replace(/\/$/, ''), key } : null;
 }
 
+async function assertSupabaseResponse(response: Response, action: string) {
+  if (response.ok) return;
+  const body = await response.text();
+  if (body.includes('PGRST205') || body.includes('42P01')) {
+    throw new Error('Supabase is connected, but the chat tables are missing. Run supabase-chat.sql in the Supabase SQL Editor.');
+  }
+  if (response.status === 401 || response.status === 403) {
+    if (body.includes('row-level security policy')) {
+      throw new Error('Supabase blocked the news-bot write. Re-run supabase-chat.sql to apply the chat insert policy.');
+    }
+    let detail = '';
+    try {
+      const payload = JSON.parse(body);
+      if (typeof payload.message === 'string') detail = payload.message;
+    } catch {}
+    throw new Error(`${action}: ${detail || 'Supabase rejected the credentials or table permissions. Check the project URL, API key, and RLS policies.'}`);
+  }
+  throw new Error(`${action} (Supabase returned HTTP ${response.status}).`);
+}
+
 export async function POST() {
   const db = config();
   if (!db) return NextResponse.json({ error: 'Shared chat and news bot are not configured.' }, { status: 503 });
@@ -19,6 +39,7 @@ export async function POST() {
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     });
+    await assertSupabaseResponse(latestResponse, 'Could not check the news briefing schedule');
     if (latestResponse.ok) {
       const latest = await latestResponse.json();
       if (latest[0]?.created_at) {
@@ -45,7 +66,7 @@ export async function POST() {
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) throw new Error('Could not publish news briefing.');
+    await assertSupabaseResponse(response, 'Could not publish news briefing');
     return NextResponse.json({ ok: true, dropped: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not publish news briefing.' }, { status: 502 });

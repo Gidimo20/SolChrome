@@ -33,7 +33,8 @@ export default function ApiStatus() {
     {error ? <p className="error-text">{error}</p> : <div className="api-status-grid">{Object.entries(labels).map(([key,label]) => {
       const value = health?.providers?.[key];
       const configured = value === true || value === 'public' || value === 'configured';
-      return <div className="api-status-row" key={key}><span className={configured ? 'api-dot ready' : 'api-dot missing'}/><span>{label}</span><b className={configured ? 'positive' : 'api-missing'}>{value === 'public' ? 'PUBLIC' : configured ? 'CONFIGURED' : 'NEEDS SETUP'}</b></div>;
+      const status = value === 'public' ? 'PUBLIC' : configured ? 'CONFIGURED' : value === 'schema missing' ? 'RUN SQL' : value === 'check credentials' ? 'CHECK KEYS' : value === 'unavailable' ? 'UNAVAILABLE' : 'NEEDS SETUP';
+      return <div className="api-status-row" key={key}><span className={configured ? 'api-dot ready' : 'api-dot missing'}/><span>{label}</span><b className={configured ? 'positive' : 'api-missing'}>{status}</b></div>;
     })}</div>}
     <p className="fine-print">Set private keys in the deployment environment or local .env.local file. Never paste them into this dashboard.</p>
   </section>;
