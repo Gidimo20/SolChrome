@@ -51,10 +51,10 @@ export async function GET() {
       .filter(category => {
         const id = (category.category_id || '').toLowerCase();
         const name = (category.name || '').toLowerCase();
-        return /tokenized.*(stock|etf|commodit|rwa)|xstocks|robinhood.*stock|ondo.*(stock|rwa)|stock.*token|rwa.*token/.test(id + ' ' + name);
+        return /tokenized.*(stock|etf|commodit|rwa|gold|silver)|xstocks|robinhood.*stock|ondo.*(stock|rwa)|stock.*token|rwa.*token/.test(id + ' ' + name);
       })
       .filter(category => Boolean(category.category_id))
-      .slice(0, 8);
+      .slice(0, 5);
 
     if (!relevant.length) {
       return NextResponse.json({
@@ -65,13 +65,19 @@ export async function GET() {
       }, { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200' } });
     }
 
-    const categoryResults = await Promise.all(relevant.map(async category => {
+    const categorySettled = await Promise.allSettled(relevant.map(async category => {
       const id = encodeURIComponent(category.category_id as string);
       const coins = await coinGeckoJson<MarketCoin[]>(
         '/coins/markets?vs_currency=usd&category=' + id + '&order=volume_desc&per_page=100&page=1&sparkline=false',
       );
       return { category, coins: Array.isArray(coins) ? coins : [] };
     }));
+    const categoryResults = categorySettled
+      .filter((result): result is PromiseFulfilledResult<{ category: Category; coins: MarketCoin[] }> => result.status === 'fulfilled')
+      .map(result => result.value);
+    if (!categoryResults.length) {
+      throw new Error('CoinGecko did not return any tokenized-asset market categories. Check API plan access and rate limits.');
+    }
 
     const candidates = new Map<string, { coin: MarketCoin; categoryIds: string[]; categoryNames: string[] }>();
     for (const result of categoryResults) {
@@ -88,9 +94,9 @@ export async function GET() {
     // Bound detail lookups to protect API quotas. Candidates are ordered by reported 24h volume.
     const selected = [...candidates.values()]
       .sort((a, b) => (b.coin.total_volume || 0) - (a.coin.total_volume || 0))
-      .slice(0, 60);
+      .slice(0, 20);
 
-    const resolved = await mapLimit(selected, 5, async candidate => {
+    const resolved = await mapLimit(selected, 3, async candidate => {
       const id = encodeURIComponent(candidate.coin.id as string);
       const details = await coinGeckoJson<CoinDetails>(
         '/coins/' + id + '?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false',
