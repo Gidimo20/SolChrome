@@ -13,7 +13,7 @@ type PoolResource = {
   relationships?: { base_token?: { data?: { id?: string } }; quote_token?: { data?: { id?: string } }; dex?: { data?: { id?: string } } };
   attributes?: {
     name?: string; address?: string; base_token_price_usd?: string | null;
-    reserve_in_usd?: string | null; volume_usd?: { h24?: string | null };
+    quote_token_price_usd?: string | null; reserve_in_usd?: string | null; volume_usd?: { h24?: string | null };
     pool_created_at?: string | null; price_change_percentage?: { h24?: string | null };
   };
 };
@@ -51,30 +51,44 @@ export async function GET(request: NextRequest) {
     const payload = await response.json() as SearchResponse;
     const included = new Map((payload.included || []).map(item => [item.id || '', item]));
     const seen = new Set<string>();
+    const term = query.toLowerCase();
     const pools = (payload.data || []).flatMap(pool => {
       const baseId = pool.relationships?.base_token?.data?.id || '';
       const quoteId = pool.relationships?.quote_token?.data?.id || '';
       const base = included.get(baseId);
       const quote = included.get(quoteId);
-      const address = base?.attributes?.address?.trim() || '';
-      if (!address || seen.has(address)) return [];
-      seen.add(address);
       const attributes = pool.attributes || {};
-      return [{
-        mint: address,
-        name: base?.attributes?.name || 'Unknown token',
-        symbol: (base?.attributes?.symbol || '').toUpperCase(),
-        coingeckoId: base?.attributes?.coingecko_coin_id || null,
-        poolAddress: attributes.address || '',
-        poolName: attributes.name || '',
-        dex: (pool.relationships?.dex?.data?.id || '').replace(/^.*_/, ''),
-        priceUsd: numeric(attributes.base_token_price_usd),
-        liquidityUsd: numeric(attributes.reserve_in_usd),
-        volume24hUsd: numeric(attributes.volume_usd?.h24),
-        change24hPct: numeric(attributes.price_change_percentage?.h24),
-        quoteSymbol: quote?.attributes?.symbol || '',
-        poolCreatedAt: attributes.pool_created_at || null,
-      }];
+      const dex = (pool.relationships?.dex?.data?.id || '').replace(/^.*_/, '');
+      const candidates = [
+        { token: base, price: attributes.base_token_price_usd },
+        { token: quote, price: attributes.quote_token_price_usd },
+      ];
+      return candidates.flatMap(candidate => {
+        const token = candidate.token;
+        const address = token?.attributes?.address?.trim() || '';
+        const name = token?.attributes?.name || 'Unknown token';
+        const symbol = (token?.attributes?.symbol || '').toUpperCase();
+        const matches = address.toLowerCase().includes(term)
+          || name.toLowerCase().includes(term)
+          || symbol.toLowerCase().includes(term);
+        if (!address || !matches || seen.has(address.toLowerCase())) return [];
+        seen.add(address.toLowerCase());
+        return [{
+          mint: address,
+          name,
+          symbol,
+          coingeckoId: token?.attributes?.coingecko_coin_id || null,
+          poolAddress: attributes.address || '',
+          poolName: attributes.name || '',
+          dex,
+          priceUsd: numeric(candidate.price),
+          liquidityUsd: numeric(attributes.reserve_in_usd),
+          volume24hUsd: numeric(attributes.volume_usd?.h24),
+          change24hPct: numeric(attributes.price_change_percentage?.h24),
+          quoteSymbol: quote?.attributes?.symbol || '',
+          poolCreatedAt: attributes.pool_created_at || null,
+        }];
+      });
     });
 
     return NextResponse.json({
