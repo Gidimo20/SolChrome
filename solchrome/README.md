@@ -28,7 +28,7 @@ SolChrome is a Solana market-intelligence dashboard for comparing DEX pool price
 |---|---|---|
 | `COINGECKO_PRO_API_KEY` | CoinGecko Pro | Preferred when using a paid Pro plan; takes precedence over Demo |
 | `COINGECKO_DEMO_API_KEY` | CoinGecko Demo | Use this for the free Demo plan; the app sends the Demo-specific authentication header |
-| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | Binance network checks | Server-only read access for checking asset deposit/withdrawal networks; do not enable trading or withdrawal permissions |
+| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | Binance network checks only | Optional, server-only read access for checking asset deposit/withdrawal networks; do not enable trading or withdrawal permissions. Public order books do not need keys |
 | `HELIUS_API_KEY` | Wallet activity | Server-side only |
 | `HELIUS_WHALE_WALLETS` | Wallet activity | Comma-separated addresses to monitor; this is a configured watchlist, not automatic whale discovery |
 | `WHALE_MIN_USD` | Large transfer threshold | Defaults to 10,000 USD estimated gross SOL transfer value |
@@ -59,9 +59,10 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 
 ### Multi-asset discovery and exchange tickers
 - `GET /api/assets` uses CoinGecko's RWA markets and RWA-by-ID endpoints to find issuer-specific tokenized stocks, ETFs and commodities. It includes a token only when CoinGecko supplies an explicit Solana contract address in the token's platform map.
-- The initial catalogue checks the 30 highest-market-cap RWAs on each one-hour cache refresh. Each issuer's token is kept separate because different issuers can have different Solana mints for the same underlying asset.
+- The initial catalogue checks a bounded list of the highest-market-cap RWAs on each one-hour cache refresh. Each issuer's token is kept separate because different issuers can have different Solana mints for the same underlying asset.
 - `GET /api/token-search?q=...` searches CoinGecko Onchain/GeckoTerminal pools on Solana by token name, symbol or mint address, and searches CoinGecko's RWA index by the underlying company or asset name. RWA results resolve each issuer token's Solana platform address, so a company search can return several distinct issuer mints. Search results are indexed pools/RWAs, not every token mint on the chain.
-- `GET /api/asset-markets?coinId=...&mint=...` retrieves CoinGecko tickers for Binance, OKX, Bybit and Coinbase (GDAX) where those venues are indexed for the exact CoinGecko token ID, then compares them with CoinGecko Onchain Solana pool prices. It compares qualifying pools across DEX venues with CEX tickers that have CoinGecko's green trust score, then returns an indicative gross last-trade spread when liquidity/volume filters pass.
+- `GET /api/asset-markets?coinId=...&mint=...` retrieves CoinGecko tickers for Binance, OKX, Bybit and Coinbase (GDAX) where those venues are indexed for the exact CoinGecko token ID, then fetches a public order-book snapshot from each supported venue for one top-volume USD/stablecoin pair when available. These book endpoints are public and do not require exchange API keys. The UI shows best bid/ask, spread and top-level quote-currency depth; it is a snapshot, not a locked execution price.
+- The same endpoint compares qualifying Solana DEX pools with CEX tickers that have CoinGecko's green trust score, then returns an indicative gross last-trade spread when liquidity/volume filters pass. Order-book depth is displayed as a separate liquidity context and is not yet used to calculate a net executable arbitrage profit.
 - The dashboard allows users to pass a selected Solana mint into the existing DEX market scanner and inspect available centralized-exchange tickers.
 - RWA discovery and market data are cached; on-chain search uses a shorter cache. API failures and plan/rate-limit restrictions are surfaced without blocking the rest of the dashboard.
 - This is not yet a complete Solana token index or a net-arbitrage engine. A CEX ticker does not prove that an exchange supports deposits or withdrawals over Solana. A tokenized stock is not necessarily direct ownership of the underlying security.
