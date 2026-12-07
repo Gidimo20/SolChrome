@@ -187,7 +187,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
         <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(row.asset.mint)}>Inspect</button>
       </article>)}
     </div>}
-    <div className="market-radar-footer"><span>Discovered {discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</span><span>Maximum 8 candidates per scan · two concurrent market checks</span></div>
+    <div className="market-radar-footer"><span>Discovered {discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</span><span>Up to 8 new candidates plus recently qualifying assets · two concurrent checks</span></div>
     <p className="fine-print">Discovery is limited to CoinGecko-indexed trending Solana pools with a CoinGecko asset ID. The scanner evaluates at most eight candidates per cycle. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured; gross-only estimates are not promoted. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p>
   </section>;
 }
