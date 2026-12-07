@@ -22,6 +22,8 @@ type DiscoveryResponse = {
   limitations?: string;
   error?: string;
 };
+type CexMarket = { exchange: string; exchangeId: string; pair: string; priceUsd: number; volume24hUsd: number; bidAskSpreadPct: number; trustScore: string; lastTradeAt: string | null; tradeUrl: string | null };
+type CexResponse = { markets?: CexMarket[]; message?: string; limitation?: string; error?: string };
 
 const money = (value: number) => value.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 6 : 2,
@@ -37,6 +39,11 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [selectedCex, setSelectedCex] = useState<SolanaAsset | null>(null);
+  const [cexMarkets, setCexMarkets] = useState<CexMarket[]>([]);
+  const [cexLoading, setCexLoading] = useState(false);
+  const [cexError, setCexError] = useState('');
+  const [cexMessage, setCexMessage] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,6 +65,23 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
     load();
     return () => controller.abort();
   }, []);
+
+  async function loadCexMarkets(asset: SolanaAsset) {
+    if (selectedCex?.id === asset.id) {
+      setSelectedCex(null); setCexMarkets([]); setCexError(''); setCexMessage('');
+      return;
+    }
+    setSelectedCex(asset); setCexMarkets([]); setCexError(''); setCexMessage(''); setCexLoading(true);
+    try {
+      const response = await fetch('/api/asset-markets?coinId=' + encodeURIComponent(asset.id), { cache: 'no-store' });
+      const data: CexResponse = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Exchange markets are unavailable.');
+      setCexMarkets(Array.isArray(data.markets) ? data.markets : []);
+      setCexMessage(data.message || '');
+    } catch (cause) {
+      setCexError(cause instanceof Error ? cause.message : 'Could not load exchange markets.');
+    } finally { setCexLoading(false); }
+  }
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -95,8 +119,24 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
         </div>
         <div className="asset-discovery-metric"><small>PRICE</small><strong>{asset.priceUsd > 0 ? money(asset.priceUsd) : '—'}</strong></div>
         <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(asset.volume24hUsd)}</strong></div>
-        <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(asset.mint)}>Check on SolChrome ↗</button>
+        <div className="asset-row-actions">
+          <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(asset.mint)}>Check on SolChrome ↗</button>
+          <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(asset)}>{selectedCex?.id === asset.id ? 'Hide CEX' : 'CEX markets'}</button>
+        </div>
       </article>)}
+    </div>}
+    {selectedCex && <div className="cex-market-panel">
+      <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
+      {cexLoading && <div className="spread-empty">Loading exchange tickers…</div>}
+      {cexError && <div className="spread-empty error-text">{cexError}</div>}
+      {!cexLoading && !cexError && cexMarkets.length === 0 && <div className="spread-empty">{cexMessage || 'No matching centralized-exchange markets were returned.'}</div>}
+      {cexMarkets.length > 0 && <div className="cex-market-list">
+        {cexMarkets.map((market, index) => <div className="cex-market-row" key={market.exchangeId + market.pair + index}>
+          <strong>{market.exchange}</strong><span>{market.pair}</span><b>{money(market.priceUsd)}</b><small>{compact(market.volume24hUsd)} 24h vol</small>
+          {market.tradeUrl ? <a href={market.tradeUrl} target="_blank" rel="noreferrer">Open ↗</a> : <span>—</span>}
+        </div>)}
+      </div>}
+      <p className="fine-print">CEX tickers are matched to the CoinGecko asset ID, not proof of Solana-network deposit or withdrawal support. Verify the exchange's asset and network before considering any transfer.</p>
     </div>}
     <p className="fine-print">CoinGecko-indexed assets only. A tokenized stock or fund is not necessarily direct ownership of the underlying security. Select an asset to inspect its Solana DEX pools in the market scanner.</p>
   </section>;
