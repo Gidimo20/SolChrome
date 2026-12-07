@@ -50,11 +50,19 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - The browser refreshes the reference price every 60 seconds; the chart and trending endpoints use server-side caching where appropriate.
 
 ### DEX comparison and spread scanner
+- `GET /api/assets`
 - `GET /api/markets?mint=...` uses DexScreener's Solana pair index.
 - It selects the highest-liquidity pool per DEX and shows price, liquidity and 24-hour volume.
 - A spread is shown only when at least two distinct DEX venues pass the liquidity and volume filters.
 - **Important:** this is an indicative indexed spot-price spread, not an executable arbitrage quote or guaranteed net profit. It does not deduct pool fees, price impact, slippage, priority fees, transaction costs or transfer/withdrawal restrictions. Always re-quote the exact size on both venues before trading.
 - Jupiter is an aggregator, not a standalone pool venue, so its best route appears in the swap module rather than being mislabeled as a DEX.
+
+### Tokenized asset discovery
+- `GET /api/assets` discovers CoinGecko-indexed tokenized stocks, ETFs, commodities and other RWA categories.
+- Candidate assets are resolved through CoinGecko coin metadata and included only when a Solana contract address is present.
+- The dashboard lets users filter/search the discovered catalogue and pass a selected Solana mint into the existing DEX market scanner.
+- Discovery is cached for 10 minutes; category results are bounded and contract lookups run with limited concurrency to reduce provider load.
+- This is not a complete index of every Solana token. It only includes CoinGecko-indexed assets surfaced by the selected tokenized-asset categories. A tokenized stock is not necessarily direct ownership of the underlying security.
 
 ### Whale alerts
 - `GET /api/whales` reads recent Helius Enhanced Transactions for the addresses in `HELIUS_WHALE_WALLETS`.
