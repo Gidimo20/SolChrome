@@ -128,14 +128,14 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
       {crossVenue && <div className="cross-venue-spread">
         <span>INDICATIVE CROSS-VENUE SPREAD</span><strong>{crossVenue.grossSpreadPct.toFixed(3)}%</strong>
         <div>BUY {crossVenue.buyVenue} · SELL {crossVenue.sellVenue}</div>
-        <small>{usd(crossVenue.buyPriceUsd)} → {usd(crossVenue.sellPriceUsd)} · {compact(crossVenue.dexLiquidityUsd)} DEX liquidity</small>
+        <small>{usd(crossVenue.buyPriceUsd)} → {usd(crossVenue.sellPriceUsd)} · {compact(crossVenue.dexLiquidityUsd)} DEX liquidity · {compact(crossVenue.cexVolume24hUsd)} CEX volume · {crossVenue.cexTrustScore} trust</small>
         <small>Gross last-trade price difference only — before fees, slippage and transfer checks</small>
       </div>}
       {cexWarnings.map((warning, index) => <p className="fine-print" key={index}>{warning}</p>)}
       {cexError && <div className="spread-empty error-text">{cexError}</div>}
       {!cexLoading && !cexError && cexMarkets.length === 0 && <div className="spread-empty">{cexMessage || 'No matching centralized-exchange markets were returned.'}</div>}
       {cexMarkets.length > 0 && <div className="cex-market-list">{cexMarkets.map((market, index) => <div className="cex-market-row" key={market.exchangeId + market.pair + index}>
-        <strong>{market.exchange}</strong><span>{market.pair}</span><b>{usd(market.priceUsd)}</b><small>{compact(market.volume24hUsd)} 24h vol</small>
+        <strong>{market.exchange}</strong><span>{market.pair}</span><b>{usd(market.priceUsd)}</b><small>{compact(market.volume24hUsd)} 24h vol · {market.trustScore} trust</small>
         <div className="cex-market-actions">
           {market.tradeUrl ? <a href={market.tradeUrl} target="_blank" rel="noreferrer">Open ↗</a> : <span>—</span>}
           {market.exchangeId === 'binance' && (market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() || market.targetAsset.toUpperCase() === selectedCex.symbol.toUpperCase()) && <BinanceNetworkCheck coin={market.baseAsset.toUpperCase() === selectedCex.symbol.toUpperCase() ? market.baseAsset : market.targetAsset} mint={selectedCex.mint} />}
