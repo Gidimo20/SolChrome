@@ -69,6 +69,12 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - RWA discovery and market data are cached; on-chain search uses a shorter cache. API failures and plan/rate-limit restrictions are surfaced without blocking the rest of the dashboard.
 - The order-book calculation is a snapshot simulation, not a guaranteed fill or complete net-arbitrage engine. It excludes transfer costs, deposit/withdrawal availability, network delays, taxes, exchange-specific fee differences unless the configured fee assumption reflects them, latency and changing depth. Stablecoin quote assets are treated as USD-equivalent. A CEX ticker does not prove that an exchange supports deposits or withdrawals over Solana. A tokenized stock is not necessarily direct ownership of the underlying security.
 
+### Automatic arbitrage opportunity monitor
+- When a token's CEX market panel is open, the dashboard runs a periodic snapshot monitor for that selected asset and trade size. It refreshes the existing /api/asset-markets analysis at a user-selected interval (30 seconds, 60 seconds, 2 minutes or 5 minutes) and evaluates the best CEX-to-CEX and Jupiter DEX-to-CEX estimates.
+- Users can set a minimum estimated net-profit threshold in USD. The monitor labels a snapshot above threshold only when a net estimate is available; when the CEX fee assumption is not configured, it explicitly marks profitability as unverified rather than promoting a gross spread as a net opportunity.
+- It shows the last checked time, refresh state, recent checks and when a previously above-threshold opportunity is no longer above the threshold. Monitoring is limited to the currently selected asset while its market panel is mounted; it is not a chain-wide scanner or a websocket feed.
+- This is near-live polling of independent provider snapshots, not atomic cross-exchange execution. API/provider caching, network latency, transfer and withdrawal restrictions, wallet/priority fees, changing liquidity and actual exchange fee tiers can invalidate a displayed estimate. It does not place or execute orders.
+
 ### Whale alerts
 - `GET /api/whales` reads recent Helius Enhanced Transactions for the addresses in `HELIUS_WHALE_WALLETS`.
 - Large SOL transfers are valued using the CoinGecko SOL/USD reference price.
