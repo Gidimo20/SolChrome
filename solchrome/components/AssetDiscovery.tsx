@@ -92,7 +92,9 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
     return assets.filter(asset => {
       const matchesType = filter === 'all' || asset.assetType === filter;
       const matchesQuery = !term || asset.name.toLowerCase().includes(term)
-        || asset.symbol.toLowerCase().includes(term) || asset.mint.toLowerCase().includes(term);
+        || asset.symbol.toLowerCase().includes(term) || asset.mint.toLowerCase().includes(term)
+        || asset.underlyingName.toLowerCase().includes(term) || asset.issuer.toLowerCase().includes(term)
+        || asset.rwaId.toLowerCase().includes(term);
       return matchesType && matchesQuery;
     });
   }, [assets, filter, query]);
