@@ -78,7 +78,7 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 
 ### Market-wide opportunity radar
 - `GET /api/opportunity-discovery` discovers candidate Solana assets from CoinGecko Onchain trending pools. It requires an indexed CoinGecko asset ID and a valid Solana mint, filters by configurable minimum DEX liquidity and 24-hour pool volume, removes stablecoin base/quote assets, deduplicates by mint and ranks candidates using a liquidity/volume-weighted discovery score.
-- The dashboard exposes minimum liquidity, minimum 24-hour volume, trade-size and estimated net-profit thresholds. It checks at most eight discovered assets per cycle, with two concurrent market-analysis requests, using the existing CEX order-book and Jupiter DEX↔CEX estimator.
+- The dashboard exposes minimum liquidity, minimum 24-hour volume, trade-size and estimated net-profit thresholds. It checks up to eight newly discovered assets per cycle plus recently qualifying assets carried forward for disappearance detection (maximum twelve), with two concurrent market-analysis requests, using the existing CEX order-book and Jupiter DEX↔CEX estimator.
 - Results are ranked by estimated net profit when the fee assumption is configured; otherwise gross estimates are shown as unverified. The radar tracks new qualifying opportunities and opportunities that no longer meet the threshold, and supports optional browser notifications.
 - Discovery refreshes every 5, 10 or 15 minutes. This is a bounded scan of CoinGecko-indexed trending pools, not a full Solana mint crawler. Tokens without a CoinGecko ID or supported CEX order books may not produce estimates. The market-wide scanner does not execute trades.
 
