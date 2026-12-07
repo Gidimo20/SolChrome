@@ -107,7 +107,7 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
         <span className={active ? 'watchlist-status watchlist-active' : 'watchlist-status'}>{result?.status || 'Waiting for scan'}</span>
         {estimate && <div className="watchlist-estimate"><b>{estimate.net === null ? money(estimate.gross) + ' gross' : money(estimate.net) + ' estimated net'}</b>
           <small>{estimate.source} · BUY {estimate.buy} / SELL {estimate.sell}</small>
-          <small>Gross {money(estimate.gross)} (' + estimate.grossPct.toFixed(3) + '%) · $' + estimate.tradeSizeUsd.toLocaleString() + ' notional</small></div>}
+          <small>{'Gross ' + money(estimate.gross) + ' (' + estimate.grossPct.toFixed(3) + '%) · ' + money(estimate.tradeSizeUsd) + ' notional'}</small></div>}
         {result?.error && <small className="watchlist-warning">{result.error}</small>}
         <div className="watchlist-row-foot"><small>{result ? 'Checked ' + new Date(result.checkedAt).toLocaleTimeString() : 'Not checked yet'}</small>
           <button type="button" onClick={() => onRemove(asset.mint)}>Remove</button></div>
