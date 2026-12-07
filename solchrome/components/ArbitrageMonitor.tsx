@@ -82,7 +82,9 @@ export default function ArbitrageMonitor({
     !bestNet ? 'Net profitability unverified' :
     above ? 'Above minimum profit' : 'Below minimum profit';
   const status = error ? 'Latest snapshot unavailable' :
-    monitorStatus === 'Waiting for first refresh' ? initialStatus : monitorStatus;
+    !available.length ? (monitorStatus === 'Waiting for first refresh' ? initialStatus : monitorStatus) :
+    !bestNet ? 'Net profitability unverified' :
+    above ? 'Above minimum profit' : 'Below minimum profit';
 
   useEffect(() => {
     setSnapshot({});
