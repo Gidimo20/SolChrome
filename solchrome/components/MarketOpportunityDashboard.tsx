@@ -36,6 +36,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
   const [alerts, setAlerts] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
   const previousQualified = useRef<Record<string, boolean>>({});
+  const previousAssets = useRef<Record<string, Candidate>>({});
   const running = useRef(false);
 
   const enableAlerts = useCallback(async () => {
@@ -72,7 +73,11 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
         const discovery = await discoveryResponse.json() as DiscoveryResponse;
         if (!discoveryResponse.ok) throw new Error(discovery.error || 'Automatic discovery failed.');
         if (!active) return;
-        const candidates = (discovery.assets || []).slice(0, 8);
+        const discoveredCandidates = discovery.assets || [];
+        const discoveredMints = new Set(discoveredCandidates.map(asset => asset.mint));
+        const carryForward = Object.values(previousAssets.current).filter(asset => previousQualified.current[asset.mint] && !discoveredMints.has(asset.mint));
+        const candidates = [...discoveredCandidates.slice(0, 8), ...carryForward].slice(0, 12);
+        previousAssets.current = Object.fromEntries(candidates.map(asset => [asset.mint, asset]));
         setDiscoveredAt(discovery.fetchedAt || new Date().toISOString());
         if (!candidates.length) {
           setRows([]);
