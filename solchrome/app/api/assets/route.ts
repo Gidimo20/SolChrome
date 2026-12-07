@@ -75,7 +75,7 @@ export async function GET() {
       for (const token of detail.tokens || []) {
         const mint = token.platforms?.solana?.trim();
         if (!mint || !token.id) continue;
-        const key = mint.toLowerCase();
+        const key = mint;
         if (!tokenCandidates.has(key)) {
           tokenCandidates.set(key, {
             token,
