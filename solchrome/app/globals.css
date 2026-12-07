@@ -48,3 +48,8 @@
 .monitor-history>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #202c25}
 .monitor-history b{font-weight:400;color:#d2e2d5}
 @media(max-width:560px){.arbitrage-monitor-head{align-items:flex-start;flex-direction:column}.monitor-meta{flex-direction:column}}
+
+.monitor-alert-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.monitor-alert-controls button{border:1px solid #4b684d;background:#142019;color:#c2e7b1;border-radius:4px;padding:7px 9px;font:8px 'DM Mono';cursor:pointer}
+.monitor-alert-controls button:disabled{opacity:.65;cursor:default}
+.monitor-alert-controls small{font:8px 'DM Mono';color:#93a498}
