@@ -117,7 +117,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(token.volume24hUsd)}</strong></div>
         <div className="asset-row-actions">
           <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(token.mint)}>Scan this mint ↗</button>
-          <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(token)}>{selectedCex?.mint === token.mint ? 'Hide CEX' : 'CEX markets'}</button>
+          <button type="button" className="asset-markets-btn" onClick={() => { setTradeSizeInput('1000'); setTradeSizeError(''); loadCexMarkets(token, 1000); }}>{selectedCex?.mint === token.mint ? 'Hide CEX' : 'CEX markets'}</button>
         </div>
       </article>)}
     </div></>}
@@ -128,7 +128,7 @@ export default function SolanaTokenSearch({ onSelectMint }: { onSelectMint: (min
         <div className="asset-discovery-metric"><small>LIQUIDITY</small><strong>{compact(pool.liquidityUsd)}</strong></div>
         <div className="asset-row-actions">
           <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(pool.mint)}>Scan this mint ↗</button>
-          {pool.coingeckoId && <button type="button" className="asset-markets-btn" onClick={() => loadCexMarkets(pool)}>{selectedCex?.mint === pool.mint ? 'Hide CEX' : 'CEX markets'}</button>}
+          {pool.coingeckoId && <button type="button" className="asset-markets-btn" onClick={() => { setTradeSizeInput('1000'); setTradeSizeError(''); loadCexMarkets(pool, 1000); }}>{selectedCex?.mint === pool.mint ? 'Hide CEX' : 'CEX markets'}</button>}
         </div>
       </article>)}
     </div></>}
