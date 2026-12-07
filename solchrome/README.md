@@ -50,7 +50,6 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - The browser refreshes the reference price every 60 seconds; the chart and trending endpoints use server-side caching where appropriate.
 
 ### DEX comparison and spread scanner
-- `GET /api/assets`
 - `GET /api/markets?mint=...` uses DexScreener's Solana pair index.
 - It selects the highest-liquidity pool per DEX and shows price, liquidity and 24-hour volume.
 - A spread is shown only when at least two distinct DEX venues pass the liquidity and volume filters.
@@ -89,6 +88,7 @@ Keep all real credentials in `.env.local` or your deployment provider's secret m
 - `/api/chat/news` publishes a rate-limited news-bot briefing while the dashboard is open. News-bot writes use the server-only service-role key.
 
 ## API routes
+- `GET /api/assets`
 - `GET /api/price`
 - `GET /api/chart?mint=...`
 - `GET /api/health`
