@@ -26,7 +26,7 @@ type DexReference = {
   volume24hUsd: number; poolUrl: string;
 };
 type CexMarket = {
-  exchange: string; exchangeId: string; pair: string; priceUsd: number;
+  exchange: string; exchangeId: string; pair: string; baseAsset: string; targetAsset: string; priceUsd: number;
   volume24hUsd: number; bidAskSpreadPct: number; trustScore: string;
   lastTradeAt: string | null; tradeUrl: string | null;
 };
@@ -93,6 +93,8 @@ async function getCexMarkets(coinId: string): Promise<CexMarket[]> {
       exchange: ticker.market?.name || ticker.market?.identifier || 'Exchange',
       exchangeId: (ticker.market?.identifier || '').toLowerCase(),
       pair: [ticker.base, ticker.target].filter(Boolean).join('/'),
+      baseAsset: ticker.base || '',
+      targetAsset: ticker.target || '',
       priceUsd: numeric(ticker.converted_last?.usd),
       volume24hUsd: numeric(ticker.converted_volume?.usd),
       bidAskSpreadPct: numeric(ticker.bid_ask_spread_percentage),
