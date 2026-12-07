@@ -89,6 +89,11 @@ export default function Home() {
 
   const priceLabel = solPrice ? money(solPrice) : 'Loading…';
 
+  function selectAssetMint(value: string) {
+    setSelectedMarketMint(value);
+    setMint(value);
+  }
+
   async function checkRisk(e: React.FormEvent) {
     e.preventDefault(); setRiskLoading(true); setRisk(null); setRiskError('');
     try { const r = await fetch(`/api/rugcheck?mint=${encodeURIComponent(mint.trim())}`); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not check token'); setRisk(d); }
@@ -184,8 +189,8 @@ export default function Home() {
         </section>
 
         <SolChart />
-        <AssetDiscovery onSelectMint={setSelectedMarketMint} />
-        <SolanaTokenSearch onSelectMint={setSelectedMarketMint} />
+        <AssetDiscovery onSelectMint={selectAssetMint} />
+        <SolanaTokenSearch onSelectMint={selectAssetMint} />
         <MarketScanner selectedMint={selectedMarketMint} />
 
         <section className="two-col">
