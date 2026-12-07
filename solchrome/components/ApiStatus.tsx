@@ -7,6 +7,7 @@ type Health = { status?: string; timestamp?: string; providers?: Record<string, 
 
 const labels: Record<string,string> = {
   coinGecko: 'CoinGecko primary market data',
+  binanceNetworkVerification: 'Binance Solana network checks',
   helius: 'Helius wallet monitoring',
   jupiterExecution: 'Jupiter swap execution',
   dexScreener: 'DexScreener DEX pool index',
