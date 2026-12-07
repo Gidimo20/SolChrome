@@ -107,10 +107,19 @@ async function getCexMarkets(coinId: string): Promise<CexMarket[]> {
 }
 
 
+type BookLevel = { price: number; size: number };
 type OrderBook = {
   exchange: string; exchangeId: string; pair: string; quoteAsset: string;
   bestBid: number; bestAsk: number; spreadPct: number;
   bidDepthQuote: number; askDepthQuote: number; levels: number; fetchedAt: string;
+  bids: BookLevel[]; asks: BookLevel[];
+};
+type ExecutionEstimate = {
+  buyExchange: string; sellExchange: string; buyPair: string; sellPair: string;
+  tradeSizeUsd: number; tokenQuantity: number; buyAveragePriceUsd: number; sellAveragePriceUsd: number;
+  buyCostUsd: number; sellProceedsUsd: number; grossProfitUsd: number; grossProfitPct: number;
+  feeBps: number | null; estimatedFeesUsd: number | null; estimatedNetProfitUsd: number | null;
+  feeStatus: 'configured' | 'not_configured'; classification: 'ORDER_BOOK_DEPTH_ESTIMATE_NOT_TRANSFER_ADJUSTED';
 };
 type RawBook = { bids?: unknown[][]; asks?: unknown[][]; data?: Array<{ bids?: unknown[][]; asks?: unknown[][] }>; result?: { b?: unknown[][]; a?: unknown[][] } };
 
@@ -127,6 +136,7 @@ function summarizeBook(market: CexMarket, bids: unknown[][], asks: unknown[][]):
     bidDepthQuote: bidLevels.reduce((sum, level) => sum + level.price * level.size, 0),
     askDepthQuote: askLevels.reduce((sum, level) => sum + level.price * level.size, 0),
     levels: Math.min(bidLevels.length, askLevels.length), fetchedAt: new Date().toISOString(),
+    bids: bidLevels.sort((a, b) => b.price - a.price), asks: askLevels.sort((a, b) => a.price - b.price),
   };
 }
 
@@ -169,22 +179,97 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
   }
 }
 
-async function getOrderBooks(markets: CexMarket[]): Promise<OrderBook[]> {
+async function getOrderBooks(markets: CexMarket[], tokenSymbol: string): Promise<OrderBook[]> {
   const selected = new Map<string, CexMarket>();
   const supportedQuotes = new Set(['USD', 'USDT', 'USDC', 'FDUSD', 'BUSD']);
   for (const market of markets) {
     if (!selected.has(market.exchangeId) && market.trustScore === 'green'
+      && market.baseAsset.toUpperCase() === tokenSymbol
       && supportedQuotes.has(market.targetAsset.toUpperCase())) selected.set(market.exchangeId, market);
   }
   const results = await Promise.all([...selected.values()].map(fetchOrderBook));
   return results.filter((item): item is OrderBook => item !== null);
 }
 
+
+function buyFromAsks(book: OrderBook, budgetUsd: number) {
+  let remaining = budgetUsd;
+  let quantity = 0;
+  let spent = 0;
+  for (const level of book.asks) {
+    const levelCost = level.price * level.size;
+    const takeCost = Math.min(remaining, levelCost);
+    if (takeCost <= 0) continue;
+    quantity += takeCost / level.price;
+    spent += takeCost;
+    remaining -= takeCost;
+    if (remaining <= Math.max(0.000001, budgetUsd * 1e-9)) break;
+  }
+  if (remaining > Math.max(0.01, budgetUsd * 0.001) || quantity <= 0) return null;
+  return { quantity, spent, averagePrice: spent / quantity };
+}
+
+function sellIntoBids(book: OrderBook, quantity: number) {
+  let remaining = quantity;
+  let proceeds = 0;
+  for (const level of book.bids) {
+    const take = Math.min(remaining, level.size);
+    if (take <= 0) continue;
+    proceeds += take * level.price;
+    remaining -= take;
+    if (remaining <= Math.max(1e-10, quantity * 1e-9)) break;
+  }
+  if (remaining > Math.max(1e-8, quantity * 0.001)) return null;
+  return { proceeds, averagePrice: proceeds / quantity };
+}
+
+function getExecutionEstimate(books: OrderBook[], tradeSizeUsd: number): ExecutionEstimate | null {
+  const configuredFee = process.env.SOLCHROME_CEX_TAKER_FEE_BPS?.trim();
+  const parsedFee = configuredFee ? Number(configuredFee) : NaN;
+  const feeBps = Number.isFinite(parsedFee) && parsedFee >= 0 && parsedFee <= 1000 ? parsedFee : null;
+  const candidates: ExecutionEstimate[] = [];
+  for (const buyBook of books) {
+    const buy = buyFromAsks(buyBook, tradeSizeUsd);
+    if (!buy) continue;
+    for (const sellBook of books) {
+      if (sellBook.exchangeId === buyBook.exchangeId || sellBook.quoteAsset !== buyBook.quoteAsset) continue;
+      const sell = sellIntoBids(sellBook, buy.quantity);
+      if (!sell) continue;
+      const grossProfitUsd = sell.proceeds - buy.spent;
+      const grossProfitPct = buy.spent > 0 ? grossProfitUsd / buy.spent * 100 : 0;
+      const estimatedFeesUsd = feeBps === null ? null : (buy.spent + sell.proceeds) * feeBps / 10000;
+      candidates.push({
+        buyExchange: buyBook.exchange, sellExchange: sellBook.exchange,
+        buyPair: buyBook.pair, sellPair: sellBook.pair, tradeSizeUsd,
+        tokenQuantity: buy.quantity, buyAveragePriceUsd: buy.averagePrice,
+        sellAveragePriceUsd: sell.averagePrice, buyCostUsd: buy.spent,
+        sellProceedsUsd: sell.proceeds, grossProfitUsd, grossProfitPct,
+        feeBps, estimatedFeesUsd,
+        estimatedNetProfitUsd: estimatedFeesUsd === null ? null : grossProfitUsd - estimatedFeesUsd,
+        feeStatus: feeBps === null ? 'not_configured' : 'configured',
+        classification: 'ORDER_BOOK_DEPTH_ESTIMATE_NOT_TRANSFER_ADJUSTED',
+      });
+    }
+  }
+  candidates.sort((a, b) => {
+    const aScore = a.estimatedNetProfitUsd ?? a.grossProfitUsd;
+    const bScore = b.estimatedNetProfitUsd ?? b.grossProfitUsd;
+    return bScore - aScore;
+  });
+  return candidates[0] || null;
+}
+
 export async function GET(request: NextRequest) {
   const coinId = (request.nextUrl.searchParams.get('coinId') || '').trim();
   const mint = (request.nextUrl.searchParams.get('mint') || '').trim();
+  const tokenSymbol = (request.nextUrl.searchParams.get('symbol') || '').trim().toUpperCase();
+  const requestedSize = Number(request.nextUrl.searchParams.get('tradeSizeUsd') || 1000);
+  const tradeSizeUsd = Number.isFinite(requestedSize) ? Math.min(100000, Math.max(10, requestedSize)) : 1000;
   if (!/^[a-z0-9-]{1,100}$/i.test(coinId)) {
     return NextResponse.json({ error: 'A valid CoinGecko coin ID is required.' }, { status: 400 });
+  }
+  if (tokenSymbol && !/^[A-Z0-9]{1,20}$/.test(tokenSymbol)) {
+    return NextResponse.json({ error: 'A valid token symbol is required.' }, { status: 400 });
   }
   if (mint) {
     try { new PublicKey(mint); }
@@ -197,7 +282,8 @@ export async function GET(request: NextRequest) {
   ]);
   const markets = cexResult.status === 'fulfilled' ? cexResult.value : [];
   const dexMarkets = dexResult.status === 'fulfilled' ? dexResult.value : [];
-  const orderBooks = await getOrderBooks(markets);
+  const orderBooks = tokenSymbol ? await getOrderBooks(markets, tokenSymbol) : [];
+  const executionEstimate = orderBooks.length >= 2 ? getExecutionEstimate(orderBooks, tradeSizeUsd) : null;
   const warnings = [
     cexResult.status === 'rejected' ? 'Centralized-exchange tickers could not be loaded for this asset.' : '',
     mint && dexResult.status === 'rejected' ? 'Solana DEX pool data could not be loaded from CoinGecko.' : '',
@@ -234,8 +320,8 @@ export async function GET(request: NextRequest) {
     coinId, mint: mint || null,
     source: 'CoinGecko exchange tickers + direct public exchange order books + CoinGecko Onchain pools',
     fetchedAt: new Date().toISOString(),
-    markets, dexMarkets, orderBooks, crossVenue, warnings,
+    markets, dexMarkets, orderBooks, crossVenue, executionEstimate, warnings,
     message: markets.length ? '' : 'No supported centralized-exchange tickers were returned for this asset.',
-    limitation: 'Cross-venue spreads compare indexed last-traded prices only. They are not executable quotes or net profit and exclude fees, slippage-aware execution simulation, transfer costs, deposit/withdrawal availability and token restrictions. CEX tickers are linked to the CoinGecko coin ID; verify the exact asset and network before any transfer.',
+    limitation: 'The CoinGecko last-trade spread is indicative only. The order-book estimate simulates a buy across visible asks and a sell across visible bids for the selected USD notional, using the returned depth snapshot. It is not a guaranteed fill and excludes latency, exchange-specific fee tiers unless SOLCHROME_CEX_TAKER_FEE_BPS is configured, deposit/withdrawal availability, transfer costs, network delays, taxes and token restrictions. Stablecoin quote assets are treated as USD-equivalent for this estimate. Verify the exact asset and network before any transfer.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } });
 }
