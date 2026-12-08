@@ -13,12 +13,15 @@ const compact = (value: number) => value >= 1_000_000 ? `$${(value / 1_000_000).
 export default function MarketScanner({ selectedMint = '' }: { selectedMint?: string }) {
   const [mint, setMint] = useState(DEFAULT_MINT);
   const activeMint = useRef(DEFAULT_MINT);
+  const isScanning = useRef(false);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const scan = useCallback(async (value = mint) => {
     activeMint.current = value.trim();
+    if (isScanning.current) return;
+    isScanning.current = true;
     setLoading(true); setError('');
     try {
       const response = await fetch(`/api/markets?mint=${encodeURIComponent(value.trim())}`, { cache: 'no-store' });
@@ -26,12 +29,12 @@ export default function MarketScanner({ selectedMint = '' }: { selectedMint?: st
       if (!response.ok) throw new Error(data.error || 'Unable to load DEX markets.');
       setResult(data);
     } catch (e) { setError(e instanceof Error ? e.message : 'DEX market request failed.'); }
-    finally { setLoading(false); }
+    finally { isScanning.current = false; setLoading(false); }
   }, [mint]);
 
   useEffect(() => {
     scan(DEFAULT_MINT);
-    const timer = setInterval(() => scan(activeMint.current), 30000);
+    const timer = setInterval(() => scan(activeMint.current), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -42,7 +45,7 @@ export default function MarketScanner({ selectedMint = '' }: { selectedMint?: st
   }, [selectedMint]);
 
   return <section id="markets" className="panel market-panel">
-    <div className="panel-head"><div><div className="eyebrow">G · EXCHANGE COMPARISON</div><h2>DEX market watch</h2><p>Compare the highest-liquidity pool found for each Solana venue.</p></div><span className="live-indicator"><i/> {loading ? 'UPDATING' : '30S REFRESH'}</span></div>
+    <div className="panel-head"><div><div className="eyebrow">G · EXCHANGE COMPARISON</div><h2>DEX market watch</h2><p>Compare the highest-liquidity pool found for each Solana venue.</p></div><span className="live-indicator"><i/> {loading ? 'UPDATING' : '1S REFRESH'}</span></div>
     <form className="market-search" onSubmit={e => { e.preventDefault(); scan(); }}>
       <input aria-label="Solana token mint address" value={mint} onChange={e => setMint(e.target.value)} spellCheck={false} placeholder="Paste any Solana token mint address"/>
       <button type="submit" disabled={loading}>{loading ? 'Scanning…' : 'Scan DEXs'}</button>

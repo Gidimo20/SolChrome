@@ -33,7 +33,7 @@ function makeSpread(markets: Array<{ dex: string; priceUsd: number; liquidityUsd
 
 async function getDexScreenerMarkets(mint: string) {
   const response = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + encodeURIComponent(mint), {
-    headers: { accept: 'application/json' }, next: { revalidate: 15 }, signal: AbortSignal.timeout(12000),
+    headers: { accept: 'application/json' }, next: { revalidate: 1 }, signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error('DEX market index is temporarily unavailable.');
   const payload = await response.json();
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
       mint, source, fetchedAt: new Date().toISOString(), markets, spread: makeSpread(markets),
       methodology: 'One highest-liquidity pool per DEX is compared. A displayed spread is indicative spot pricing only, not an executable arbitrage or net profit. It excludes pool fees, slippage, price impact, priority fees, network costs and routing constraints.',
       filters: { minLiquidityUsd: 10000, minVolume24hUsd: 1000 },
-    }, { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=30' } });
+    }, { headers: { 'Cache-Control': 'public, s-maxage=1, stale-while-revalidate=1' } });
   } catch (error) {
     const message = error instanceof Error && error.name === 'TimeoutError' ? 'DEX market request timed out.' : error instanceof Error ? error.message : 'Could not load DEX markets.';
     return NextResponse.json({ error: message }, { status: 502 });
