@@ -70,7 +70,7 @@ export async function GET() {
       ),
     ]);
     const solanaMarkets = solanaMarketPages.flatMap(page => Array.isArray(page) ? page : []);
-    const uniqueSolanaMarkets = [...new Map(solanaMarkets.filter(coin => coin.id).map(coin => [coin.id as string, coin])).values()];
+    const uniqueSolanaMarkets = [...new Map(solanaMarkets.filter(coin => coin.id).map(coin => [coin.id as string, coin] as [string, MarketCoin])).values()];
 
     const platformById = new Map(
       (Array.isArray(coinList) ? coinList : [])
