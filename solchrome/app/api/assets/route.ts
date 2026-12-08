@@ -54,10 +54,14 @@ export async function GET() {
   try {
     // Pull the broad Solana ecosystem market category and the platform map once.
     // This discovers many more exchange-traded Solana assets than the RWA catalogue alone.
-    const [solanaMarkets, coinList, marketRows] = await Promise.all([
-      coinGeckoJson<MarketCoin[]>(
-        '/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h',
-        3600,
+    const [solanaMarketPages, coinList, marketRows] = await Promise.all([
+      // Fetch several ranked pages so the catalogue is not limited to the first
+      // 250 Solana ecosystem assets. Keep the page count bounded for API safety.
+      mapLimit([1, 2, 3, 4, 5], 2, page =>
+        coinGeckoJson<MarketCoin[]>(
+          '/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=' + page + '&sparkline=false&price_change_percentage=24h',
+          3600,
+        ),
       ),
       coinGeckoJson<CoinPlatform[]>('/coins/list?include_platform=true', 3600),
       coinGeckoJson<RwaMarket[]>(
@@ -65,6 +69,8 @@ export async function GET() {
         3600,
       ),
     ]);
+    const solanaMarkets = solanaMarketPages.flatMap(page => Array.isArray(page) ? page : []);
+    const uniqueSolanaMarkets = [...new Map(solanaMarkets.filter(coin => coin.id).map(coin => [coin.id as string, coin])).values()];
 
     const platformById = new Map(
       (Array.isArray(coinList) ? coinList : [])
@@ -72,7 +78,7 @@ export async function GET() {
         .map(coin => [coin.id as string, coin] as [string, CoinPlatform]),
     );
 
-    const tokenAssets = (Array.isArray(solanaMarkets) ? solanaMarkets : []).flatMap(coin => {
+    const tokenAssets = uniqueSolanaMarkets.flatMap(coin => {
       if (!coin.id) return [];
       const mint = platformById.get(coin.id)?.platforms?.solana?.trim();
       if (!mint) return [];
@@ -162,13 +168,14 @@ export async function GET() {
     return NextResponse.json({
       source: 'CoinGecko Solana ecosystem markets + Solana platform mappings + RWA issuer mappings',
       fetchedAt: new Date().toISOString(),
-      solanaEcosystemCandidates: Array.isArray(solanaMarkets) ? solanaMarkets.length : 0,
+      solanaEcosystemCandidates: uniqueSolanaMarkets.length,
+      solanaMarketPagesFetched: solanaMarketPages.length,
       rwaCandidatesChecked: candidates.length,
       solanaTokenCount: tokenAssets.length,
       solanaAssetCount: assets.length,
       assets,
       message: assets.length ? '' : 'CoinGecko did not return Solana ecosystem assets with explicit Solana contract addresses.',
-      limitations: 'The token catalogue covers CoinGecko assets in its Solana ecosystem market category with explicit Solana platform mappings, plus a bounded top-20 tokenized-RWA sample. It is broader than the RWA-only list but is not a guarantee of every Solana token or every exchange listing. Exchange support and Solana deposit/withdrawal availability must be checked separately.',
+      limitations: 'The token catalogue covers up to five CoinGecko Solana ecosystem market pages (up to 1,250 ranked candidates) with explicit Solana platform mappings, plus a bounded top-20 tokenized-RWA sample. Coverage depends on CoinGecko categorisation and platform metadata; it cannot guarantee every Solana mint or every exchange listing. Exchange support and Solana deposit/withdrawal availability must be checked separately.',
     }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' } });
   } catch (error) {
     const status = (error as Error & { status?: number }).status;
