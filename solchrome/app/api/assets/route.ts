@@ -8,7 +8,6 @@ export const revalidate = 3600;
 type RwaMarket = {
   id?: string; name?: string; symbol?: string; asset_type?: 'stock' | 'etf' | 'commodity';
   image?: { small?: string; thumb?: string };
-  tokenized_market_data?: { market_cap?: number | null; total_volume?: number | null };
 };
 type RwaToken = {
   id?: string; name?: string; symbol?: string;
@@ -18,18 +17,19 @@ type RwaToken = {
 };
 type RwaDetails = { id?: string; name?: string; asset_type?: 'stock' | 'etf' | 'commodity'; tokens?: RwaToken[] };
 type MarketCoin = {
-  id?: string; current_price?: number; market_cap?: number; total_volume?: number;
-  price_change_percentage_24h?: number; image?: string;
+  id?: string; name?: string; symbol?: string; current_price?: number; market_cap?: number;
+  total_volume?: number; price_change_percentage_24h?: number; image?: string;
 };
+type CoinPlatform = { id?: string; symbol?: string; name?: string; platforms?: Record<string, string> };
 
 async function coinGeckoJson<T>(path: string, revalidateSeconds = 3600): Promise<T> {
   const response = await fetch(coinGeckoUrl(path), {
     headers: coinGeckoHeaders(),
     next: { revalidate: revalidateSeconds },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) {
-    const error = new Error('CoinGecko tokenized-asset discovery is temporarily unavailable.') as Error & { status?: number };
+    const error = new Error('CoinGecko Solana asset discovery is temporarily unavailable.') as Error & { status?: number };
     error.status = response.status;
     throw error;
   }
@@ -52,22 +52,59 @@ async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Pr
 
 export async function GET() {
   try {
-    // CoinGecko's RWA markets endpoint returns tokenized RWAs only by default.
-    const marketRows = await coinGeckoJson<RwaMarket[]>(
-      '/rwas/markets?order=market_cap_desc&per_page=250&page=1&price_change_percentage=24h',
-      3600,
+    // Pull the broad Solana ecosystem market category and the platform map once.
+    // This discovers many more exchange-traded Solana assets than the RWA catalogue alone.
+    const [solanaMarkets, coinList, marketRows] = await Promise.all([
+      coinGeckoJson<MarketCoin[]>(
+        '/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=24h',
+        3600,
+      ),
+      coinGeckoJson<CoinPlatform[]>('/coins/list?include_platform=true', 3600),
+      coinGeckoJson<RwaMarket[]>(
+        '/rwas/markets?order=market_cap_desc&per_page=250&page=1&price_change_percentage=24h',
+        3600,
+      ),
+    ]);
+
+    const platformById = new Map(
+      (Array.isArray(coinList) ? coinList : [])
+        .filter(coin => coin.id)
+        .map(coin => [coin.id as string, coin] as [string, CoinPlatform]),
     );
+
+    const tokenAssets = (Array.isArray(solanaMarkets) ? solanaMarkets : []).flatMap(coin => {
+      if (!coin.id) return [];
+      const mint = platformById.get(coin.id)?.platforms?.solana?.trim();
+      if (!mint) return [];
+      return [{
+        id: coin.id,
+        rwaId: '',
+        underlyingName: 'Solana ecosystem',
+        name: coin.name || coin.id,
+        symbol: (coin.symbol || '').toUpperCase(),
+        image: coin.image || null,
+        mint,
+        issuer: 'Solana ecosystem',
+        issuerId: null,
+        assetType: 'token' as const,
+        categories: ['token', 'solana'],
+        priceUsd: Number(coin.current_price || 0),
+        marketCapUsd: Number(coin.market_cap || 0),
+        volume24hUsd: Number(coin.total_volume || 0),
+        change24hPct: Number(coin.price_change_percentage_24h || 0),
+        source: 'CoinGecko Solana ecosystem category + Solana platform mapping',
+      }];
+    });
+
+    // Keep the existing issuer-specific tokenized stock, ETF and commodity discovery.
     const candidates = (Array.isArray(marketRows) ? marketRows : [])
       .filter(asset => Boolean(asset.id))
       .slice(0, 20);
+    const details = await mapLimit(candidates, 3, async asset =>
+      coinGeckoJson<RwaDetails>('/rwas/' + encodeURIComponent(asset.id as string) + '?tokens=true', 3600),
+    );
 
-    // Resolve the issuer-specific token contracts for a bounded set of the largest RWAs.
-    const details = await mapLimit(candidates, 3, async asset => {
-      const id = encodeURIComponent(asset.id as string);
-      return coinGeckoJson<RwaDetails>('/rwas/' + id + '?tokens=true', 3600);
-    });
-
-    const tokenCandidates = new Map<string, {
+    const rwaCandidates = new Map<string, {
       token: RwaToken; rwa: RwaMarket; rwaId: string; rwaName: string; assetType: string;
     }>();
     for (let index = 0; index < details.length; index++) {
@@ -76,36 +113,32 @@ export async function GET() {
       if (!detail || !market) continue;
       for (const token of detail.tokens || []) {
         const mint = getSolanaContractAddress(token);
-        if (!mint || !token.id) continue;
-        const key = mint;
-        if (!tokenCandidates.has(key)) {
-          tokenCandidates.set(key, {
-            token,
-            rwa: market,
-            rwaId: detail.id || market.id || '',
-            rwaName: detail.name || market.name || token.name || 'Tokenized asset',
-            assetType: detail.asset_type || market.asset_type || 'rwa',
-          });
-        }
+        if (!mint || !token.id || rwaCandidates.has(mint)) continue;
+        rwaCandidates.set(mint, {
+          token, rwa: market, rwaId: detail.id || market.id || '',
+          rwaName: detail.name || market.name || token.name || 'Tokenized asset',
+          assetType: detail.asset_type || market.asset_type || 'rwa',
+        });
       }
     }
 
-    const tokenIds = [...new Set([...tokenCandidates.values()].map(item => item.token.id as string))];
-    const marketData = tokenIds.length
+    const rwaIds = [...new Set([...rwaCandidates.values()].map(item => item.token.id as string))];
+    const rwaMarketData = rwaIds.length
       ? await coinGeckoJson<MarketCoin[]>(
-          '/coins/markets?vs_currency=usd&ids=' + tokenIds.map(encodeURIComponent).join(',') + '&order=market_cap_desc&per_page=250&page=1&sparkline=false',
+          '/coins/markets?vs_currency=usd&ids=' + rwaIds.map(encodeURIComponent).join(',') + '&order=market_cap_desc&per_page=250&page=1&sparkline=false',
           300,
         )
       : [];
-    const marketById = new Map<string, MarketCoin>((Array.isArray(marketData) ? marketData : []).map(coin => [coin.id || '', coin] as [string, MarketCoin]));
+    const rwaMarketById = new Map<string, MarketCoin>(
+      (Array.isArray(rwaMarketData) ? rwaMarketData : []).map(coin => [coin.id || '', coin] as [string, MarketCoin]),
+    );
 
-    const seenMints = new Set<string>();
-    const assets = [...tokenCandidates.entries()].flatMap(([mintKey, item]) => {
-      const mint = getSolanaContractAddress(item.token);
-      if (!mint || seenMints.has(mintKey)) return [];
-      seenMints.add(mintKey);
-      const market = marketById.get(item.token.id || '');
-      return [{
+    const combined = new Map<string, Record<string, unknown>>();
+    for (const asset of tokenAssets) combined.set(asset.mint, asset);
+    for (const [mint, item] of rwaCandidates) {
+      const market = rwaMarketById.get(item.token.id || '');
+      if (combined.has(mint)) continue;
+      combined.set(mint, {
         id: item.token.id as string,
         rwaId: item.rwaId,
         underlyingName: item.rwaName,
@@ -122,25 +155,26 @@ export async function GET() {
         volume24hUsd: Number(market?.total_volume || 0),
         change24hPct: Number(market?.price_change_percentage_24h || 0),
         source: 'CoinGecko RWA token platform mapping',
-      }];
-    });
+      });
+    }
 
+    const assets = [...combined.values()];
     return NextResponse.json({
-      source: 'CoinGecko RWA markets + issuer token platform mappings',
+      source: 'CoinGecko Solana ecosystem markets + Solana platform mappings + RWA issuer mappings',
       fetchedAt: new Date().toISOString(),
+      solanaEcosystemCandidates: Array.isArray(solanaMarkets) ? solanaMarkets.length : 0,
       rwaCandidatesChecked: candidates.length,
-      solanaTokenCount: assets.length,
+      solanaTokenCount: tokenAssets.length,
+      solanaAssetCount: assets.length,
       assets,
-      message: assets.length
-        ? ''
-        : 'No Solana token contracts were found in the first 20 highest-market-cap tokenized RWAs returned by CoinGecko.',
-      limitations: 'This catalogue checks a bounded top-20 RWA market-cap sample per refresh to protect API quotas. It is not a complete list of all RWAs or Solana tokens. Use Solana token search for other indexed pools. Tokenized assets are not necessarily direct ownership of the underlying security.',
+      message: assets.length ? '' : 'CoinGecko did not return Solana ecosystem assets with explicit Solana contract addresses.',
+      limitations: 'The token catalogue covers CoinGecko assets in its Solana ecosystem market category with explicit Solana platform mappings, plus a bounded top-20 tokenized-RWA sample. It is broader than the RWA-only list but is not a guarantee of every Solana token or every exchange listing. Exchange support and Solana deposit/withdrawal availability must be checked separately.',
     }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' } });
   } catch (error) {
     const status = (error as Error & { status?: number }).status;
     const message = error instanceof Error && error.name === 'TimeoutError'
-      ? 'CoinGecko RWA discovery timed out. Please retry shortly.'
-      : error instanceof Error ? error.message : 'Could not discover tokenized Solana assets.';
+      ? 'CoinGecko Solana asset discovery timed out. Please retry shortly.'
+      : error instanceof Error ? error.message : 'Could not discover Solana assets.';
     return NextResponse.json({ error: message }, { status: status === 429 ? 503 : 502 });
   }
 }
