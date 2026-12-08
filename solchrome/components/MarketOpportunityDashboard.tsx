@@ -182,7 +182,8 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
     <div className="market-radar-actions">
       <button type="button" onClick={enableAlerts} disabled={alerts}>{alerts ? 'Browser alerts enabled' : 'Enable opportunity alerts'}</button>
       {alertMessage && <small>{alertMessage}</small>}
-      <span><span>{loading ? 'Scanning candidates…' : lastScan ? 'Last scan ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for scan'}</span></span>
+      <button type="button" onClick={() => setScanVersion(value => value + 1)} disabled={loading}>Scan now</button>
+      <span>{loading ? 'Scanning candidates…' : lastScan ? 'Last scan ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for scan'}</span>
     </div>
     {message && <p className="market-radar-message">{message}</p>}
     {rankedRows.length > 0 && <div className="market-radar-list">
