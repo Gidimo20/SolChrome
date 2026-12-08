@@ -37,7 +37,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
   const [alertMessage, setAlertMessage] = useState('');
   const previousQualified = useRef<Record<string, boolean>>({});
   const previousAssets = useRef<Record<string, Candidate>>({});
-  const running = useRef(false);
+  const [scanVersion, setScanVersion] = useState(0);
 
   const enableAlerts = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -51,10 +51,10 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
 
   useEffect(() => {
     let active = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
     const scan = async () => {
-      if (running.current) return;
-      running.current = true;
+      if (!active) return;
       setLoading(true);
       const liquidity = Number(minimumLiquidity);
       const volume = Number(minimumVolume);
@@ -65,18 +65,19 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
       const validSize = Number.isFinite(size) && size >= 10 && size <= 100000;
       if (!validFilters || !Number.isFinite(profit) || profit < 0 || profit > 100000 || !validSize) {
         setMessage('Enter valid filters: liquidity/volume $0–$1B, trade size $10–$100,000 and net threshold $0–$100,000.');
-        running.current = false; setLoading(false); return;
+        setLoading(false);
+        return;
       }
       try {
         const discoveryParams = new URLSearchParams({ minLiquidityUsd: String(liquidity), minVolume24hUsd: String(volume) });
-        const discoveryResponse = await fetch('/api/opportunity-discovery?' + discoveryParams.toString(), { cache: 'no-store' });
+        const discoveryResponse = await fetch('/api/opportunity-discovery?' + discoveryParams.toString(), { cache: 'no-store', signal: controller.signal });
         const discovery = await discoveryResponse.json() as DiscoveryResponse;
         if (!discoveryResponse.ok) throw new Error(discovery.error || 'Automatic discovery failed.');
         if (!active) return;
         const discoveredCandidates = discovery.assets || [];
         const discoveredMints = new Set(discoveredCandidates.map(asset => asset.mint));
         const carryForward = Object.values(previousAssets.current).filter(asset => previousQualified.current[asset.mint] && !discoveredMints.has(asset.mint));
-        const candidates = [...discoveredCandidates.slice(0, 8), ...carryForward].slice(0, 12);
+        const candidates = [...discoveredCandidates, ...carryForward].slice(0, 20);
         previousAssets.current = Object.fromEntries(candidates.map(asset => [asset.mint, asset]));
         setDiscoveredAt(discovery.fetchedAt || new Date().toISOString());
         if (!candidates.length) {
@@ -93,7 +94,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
               const params = new URLSearchParams({
                 coinId: asset.coinId, mint: asset.mint, symbol: asset.symbol, tradeSizeUsd: String(size),
               });
-              const response = await fetch('/api/asset-markets?' + params.toString(), { cache: 'no-store' });
+              const response = await fetch('/api/asset-markets?' + params.toString(), { cache: 'no-store', signal: controller.signal });
               const data = await response.json() as MarketResponse;
               if (!response.ok) throw new Error(data.error || 'Market analysis unavailable.');
               const estimates: Estimate[] = [];
@@ -134,20 +135,27 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
           setRows([...nextRows]);
         }
         if (active) {
-          setMessage(discovery.limitation || '');
+          setMessage([...(discovery.warnings || []), discovery.limitation || ''].filter(Boolean).join(' '));
           setLastScan(new Date().toISOString());
         }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : 'Market-wide scan failed.');
       } finally {
-        running.current = false;
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          // Schedule the next scan only after this scan has completed. This avoids
+          // overlapping requests and prevents a stale interval from blocking a new scan.
+          timer = setTimeout(scan, Number(intervalSeconds) * 1000);
+        }
       }
     };
     scan();
-    timer = setInterval(scan, Number(intervalSeconds) * 1000);
-    return () => { active = false; if (timer) clearInterval(timer); };
-  }, [minimumLiquidity, minimumVolume, minimumNetProfit, tradeSize, intervalSeconds, alerts]);
+    return () => {
+      active = false;
+      controller.abort();
+      if (timer) clearTimeout(timer);
+    };
+  }, [minimumLiquidity, minimumVolume, minimumNetProfit, tradeSize, intervalSeconds, alerts, scanVersion]);
 
   const qualifiedCount = rows.filter(row => row.estimate?.net !== null && row.estimate && row.estimate.net >= Number(minimumNetProfit)).length;
   const rankedRows = [...rows].sort((a, b) => {
@@ -174,7 +182,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
     <div className="market-radar-actions">
       <button type="button" onClick={enableAlerts} disabled={alerts}>{alerts ? 'Browser alerts enabled' : 'Enable opportunity alerts'}</button>
       {alertMessage && <small>{alertMessage}</small>}
-      <span>{loading ? 'Scanning candidates…' : lastScan ? 'Last scan ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for scan'}</span>
+      <span><span>{loading ? 'Scanning candidates…' : lastScan ? 'Last scan ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for scan'}</span></span>
     </div>
     {message && <p className="market-radar-message">{message}</p>}
     {rankedRows.length > 0 && <div className="market-radar-list">
@@ -187,7 +195,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
         <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(row.asset.mint)}>Inspect</button>
       </article>)}
     </div>}
-    <div className="market-radar-footer"><span>Discovered {discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</span><span>Up to 8 new candidates plus recently qualifying assets · two concurrent checks</span></div>
-    <p className="fine-print">Discovery combines CoinGecko trending search, indexed Solana token pools and a bounded RWA catalogue sample. Candidates still need an indexed Solana pool and CoinGecko asset ID to pass the liquidity/volume filters. The scanner evaluates at most eight candidates per cycle. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured; gross-only estimates are not promoted. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p>
+    <div className="market-radar-footer"><span>Discovered {discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</span><span>Up to 12 discovered candidates plus recently qualifying assets · two concurrent checks</span></div>
+    <p className="fine-print">Discovery combines CoinGecko trending search, indexed Solana token pools and a bounded RWA catalogue sample. Candidates still need an indexed Solana pool and CoinGecko asset ID to pass the liquidity/volume filters. The scanner evaluates up to 20 candidates per cycle. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured; gross-only estimates are not promoted. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p>
   </section>;
 }
