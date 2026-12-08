@@ -121,7 +121,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
   return <section className="panel asset-discovery" id="tokenized-assets">
     <div className="panel-head">
       <div><div className="eyebrow">COINGECKO · SOLANA ASSET DISCOVERY</div><h2>Solana assets & exchange markets</h2><p>Browse Solana-native tokens alongside tokenized stocks, ETFs, commodities and other RWAs.</p></div>
-      <span className="chart-source">RWA SCAN</span>
+      <span className="chart-source">SOLANA MARKET INDEX</span>
     </div>
     <div className="asset-discovery-tools">
       <input aria-label="Search tokenized assets" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search stock, ticker or Solana mint…" />
