@@ -199,3 +199,10 @@
 :root[data-theme="light"] .asset-list-summary strong{color:#315b27}
 :root[data-theme="light"] .asset-list-summary span{color:#68776e}
 :root[data-theme="light"] .asset-discovery-list{border-color:#dce5df;scrollbar-color:#b7cbb0 #edf3ed}
+
+/* Keep the Markets catalogue contained; scrolling stays inside the asset box. */
+.asset-discovery-list{height:520px;max-height:520px;overflow-y:scroll;overflow-x:hidden;overscroll-behavior:contain;contain:content}
+.asset-discovery-list .asset-discovery-row{min-height:64px}
+@media(max-width:760px){.asset-discovery-list{height:430px;max-height:430px}}
+:root[data-theme="light"] .asset-discovery-list::-webkit-scrollbar-track{background:#edf3ed}
+:root[data-theme="light"] .asset-discovery-list::-webkit-scrollbar-thumb{background:#b7cbb0}
