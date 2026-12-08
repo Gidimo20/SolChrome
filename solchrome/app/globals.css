@@ -182,3 +182,20 @@
 :root[data-theme="light"] .chat-tags span{color:#477d2d;border-color:#cbdcc4}
 :root[data-theme="light"] .chat-message-head>span{color:#ffffff}
 @media(max-width:760px){.theme-toggle{padding:8px 9px;font-size:9px;gap:5px}.top-actions{gap:7px}}
+
+
+/* Compact, independently scrollable Solana asset catalogue */
+.asset-discovery-list{max-height:560px;overflow-y:auto;overscroll-behavior:contain;padding-right:5px;scrollbar-width:thin;scrollbar-color:#52664f #11191b}
+.asset-discovery-list::-webkit-scrollbar{width:7px}
+.asset-discovery-list::-webkit-scrollbar-track{background:#11191b;border-radius:8px}
+.asset-discovery-list::-webkit-scrollbar-thumb{background:#52664f;border-radius:8px}
+.asset-list-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-top:12px;border:1px solid #29383d;border-bottom:0;border-radius:7px 7px 0 0;background:#0d1518}
+.asset-list-summary strong{font:600 10px 'DM Mono';color:#c7e4bc}
+.asset-list-summary span{font:8px 'DM Mono';color:#839188;text-align:right}
+.asset-discovery-list{border:1px solid #29383d;border-radius:0 0 7px 7px;padding:0 10px}
+.asset-discovery-list .asset-discovery-row{grid-template-columns:minmax(180px,1.7fr) .75fr .75fr auto;gap:12px}
+@media(max-width:760px){.asset-discovery-list{max-height:480px}.asset-list-summary{align-items:flex-start;flex-direction:column;gap:4px}.asset-list-summary span{text-align:left}.asset-discovery-list .asset-discovery-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}}
+:root[data-theme="light"] .asset-list-summary{background:#f6faf6;border-color:#dce5df}
+:root[data-theme="light"] .asset-list-summary strong{color:#315b27}
+:root[data-theme="light"] .asset-list-summary span{color:#68776e}
+:root[data-theme="light"] .asset-discovery-list{border-color:#dce5df;scrollbar-color:#b7cbb0 #edf3ed}
