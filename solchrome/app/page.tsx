@@ -38,6 +38,22 @@ export default function Home() {
   const [lastUpdated, setLastUpdated] = useState('Waiting for data');
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardView>('Overview');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem('solchrome-theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      setTheme(savedTheme);
+      document.documentElement.dataset.theme = savedTheme;
+    }
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    window.localStorage.setItem('solchrome-theme', nextTheme);
+  }
   const [selectedMarketMint, setSelectedMarketMint] = useState('');
   const [mint, setMint] = useState('');
   const [risk, setRisk] = useState<any>(null);
@@ -191,7 +207,7 @@ export default function Home() {
       <div className="sidebar-bottom"><div className="network-dot"/> Solana Mainnet <span className="online">●</span><p>Built for traders who value clarity.</p><span className="version">SOLCHROME · EARLY ACCESS</span></div>
     </aside>
     <section className="main-area" id="top">
-      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><span className="live-indicator"><i/> LIVE DATA</span><button className="wallet-btn" onClick={walletAddress ? disconnectWallet : connectWallet}>{walletAddress ? "◎ " + walletAddress.slice(0,4) + "…" + walletAddress.slice(-4) + " · Disconnect" : "◎ Connect wallet"}</button>{walletError && <span className="wallet-error" role="alert">{walletError}</span>}</div></header>
+      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><span className="live-indicator"><i/> LIVE DATA</span><button className="wallet-btn" onClick={walletAddress ? disconnectWallet : connectWallet}>{walletAddress ? "◎ " + walletAddress.slice(0,4) + "…" + walletAddress.slice(-4) + " · Disconnect" : "◎ Connect wallet"}</button>{walletError && <span className="wallet-error" role="alert">{walletError}</span>}</div></header>
       <div className="content">
         {activeTab === 'Overview' && <>
           <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
