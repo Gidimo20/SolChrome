@@ -70,6 +70,7 @@ export default function Home() {
   const [whaleThreshold, setWhaleThreshold] = useState(10000);
   const [trending, setTrending] = useState<TrendingCoin[]>([]);
   const [trendingMessage, setTrendingMessage] = useState('Loading trending markets…');
+  const [trendingRefreshing, setTrendingRefreshing] = useState(false);
 
   async function refreshPrices() {
     setRefreshing(true);
@@ -95,13 +96,18 @@ export default function Home() {
     } catch { setWhaleMessage('Unable to load Helius wallet activity.'); }
   }
 
-  async function refreshTrending() {
+  async function refreshTrending(forceRefresh = false) {
+    if (forceRefresh) setTrendingRefreshing(true);
     try {
-      const r = await fetch('/api/trending', { cache: 'no-store' });
+      const r = await fetch(forceRefresh ? '/api/trending?refresh=1' : '/api/trending', { cache: 'no-store' });
       const d: TrendingResponse = await r.json();
       if (!r.ok) throw new Error(d.error || 'Trending feed unavailable');
       setTrending(d.coins || []); setTrendingMessage(d.coins?.length ? '' : 'No trending assets returned.');
-    } catch (e) { setTrendingMessage(e instanceof Error ? e.message : 'Trending feed unavailable.'); }
+    } catch (e) {
+      setTrendingMessage(e instanceof Error ? e.message : 'Trending feed unavailable.');
+    } finally {
+      if (forceRefresh) setTrendingRefreshing(false);
+    }
   }
 
   useEffect(() => {
@@ -219,7 +225,7 @@ export default function Home() {
             <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
           </section>
           <SolChart />
-          <TrendingTokens coins={trending} message={trendingMessage} onRefresh={refreshTrending} />
+          <TrendingTokens coins={trending} message={trendingMessage} refreshing={trendingRefreshing} onRefresh={() => refreshTrending(true)} />
           <ApiStatus />
         </>}
 

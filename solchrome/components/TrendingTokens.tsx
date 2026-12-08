@@ -13,7 +13,7 @@ export type TrendingCoin = {
   };
 };
 
-type TrendingTokensProps = { coins: TrendingCoin[]; message?: string; onRefresh?: () => void };
+type TrendingTokensProps = { coins: TrendingCoin[]; message?: string; refreshing?: boolean; onRefresh?: () => void };
 
 function formatPrice(price?: number) {
   if (typeof price !== 'number' || !Number.isFinite(price)) return '—';
@@ -24,7 +24,7 @@ function formatPrice(price?: number) {
   }).format(price);
 }
 
-export default function TrendingTokens({ coins, message, onRefresh }: TrendingTokensProps) {
+export default function TrendingTokens({ coins, message, refreshing = false, onRefresh }: TrendingTokensProps) {
   return (
     <section className="panel trending-panel">
       <div className="panel-head">
@@ -33,7 +33,9 @@ export default function TrendingTokens({ coins, message, onRefresh }: TrendingTo
           <h2>Trending assets</h2>
           <p>CoinGecko trending markets. Trending is not a buy signal.</p>
         </div>
-        <button className="refresh-btn" onClick={onRefresh}>↻ Refresh</button>
+        <button type="button" className="refresh-btn" onClick={onRefresh} disabled={refreshing}>
+          {refreshing ? 'Refreshing…' : '↻ Refresh'}
+        </button>
       </div>
       {coins.length ? (
         <div className="mt-5 overflow-x-auto">

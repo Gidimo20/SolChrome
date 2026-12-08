@@ -54,10 +54,10 @@ export async function getCoinGeckoSolPrice(): Promise<number> {
   return price;
 }
 
-export async function getCoinGeckoTrending() {
+export async function getCoinGeckoTrending(forceRefresh = false) {
   const response = await fetch(coinGeckoUrl('/search/trending'), {
     headers: coinGeckoHeaders(),
-    next: { revalidate: 60 },
+    ...(forceRefresh ? { cache: 'no-store' as const } : { next: { revalidate: 60 } }),
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error('CoinGecko trending feed unavailable.');
