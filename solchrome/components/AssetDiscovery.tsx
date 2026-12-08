@@ -136,7 +136,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
     {loading && <div className="spread-empty">Discovering tokenized assets with verified Solana contract addresses…</div>}
     {error && <div className="spread-empty error-text">{error}</div>}
     {!loading && !error && visible.length === 0 && <div className="spread-empty">{assets.length ? 'No assets match this search or filter.' : message || 'No matching Solana tokenized assets were returned by CoinGecko.'}</div>}
-    {!!visible.length && <><div className="asset-list-summary"><strong>{visible.length.toLocaleString()} assets</strong><span>Scroll inside this panel to browse · {assets.length.toLocaleString()} indexed</span></div><div className="asset-discovery-list">
+    {!!visible.length && <><div className="asset-list-summary"><strong>{visible.length.toLocaleString()} assets</strong><span>Scrollable market catalogue · up to 1,250 CoinGecko candidates checked · {assets.length.toLocaleString()} Solana mints indexed</span></div><div className="asset-discovery-list">
       {visible.map(asset => <article className="asset-discovery-row" key={asset.mint}>
         <div className="asset-discovery-identity">
           {asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <span className="asset-placeholder">{asset.symbol.slice(0, 2) || 'R'}</span>}
