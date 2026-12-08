@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import BinanceNetworkCheck from '@/components/BinanceNetworkCheck';
 import ArbitrageMonitor from '@/components/ArbitrageMonitor';
 
-type AssetType = 'stock' | 'etf' | 'commodity' | 'rwa';
+type AssetType = 'token' | 'stock' | 'etf' | 'commodity' | 'rwa';
 type SolanaAsset = {
   id: string;
   rwaId: string;
@@ -120,15 +120,15 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
 
   return <section className="panel asset-discovery" id="tokenized-assets">
     <div className="panel-head">
-      <div><div className="eyebrow">COINGECKO · SOLANA ASSET DISCOVERY</div><h2>Tokenized assets on Solana</h2><p>Find Solana representations of stocks, ETFs, commodities and other real-world assets.</p></div>
+      <div><div className="eyebrow">COINGECKO · SOLANA ASSET DISCOVERY</div><h2>Solana assets & exchange markets</h2><p>Browse Solana-native tokens alongside tokenized stocks, ETFs, commodities and other RWAs.</p></div>
       <span className="chart-source">RWA SCAN</span>
     </div>
     <div className="asset-discovery-tools">
       <input aria-label="Search tokenized assets" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search stock, ticker or Solana mint…" />
       <div className="asset-filters" role="group" aria-label="Filter tokenized asset type">
-        {(['all', 'stock', 'etf', 'commodity', 'rwa'] as const).map(value =>
+        {(['all', 'token', 'stock', 'etf', 'commodity', 'rwa'] as const).map(value =>
           <button type="button" key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
-            {value === 'all' ? 'All' : value === 'stock' ? 'Stocks' : value === 'etf' ? 'ETFs' : value === 'commodity' ? 'Commodities' : 'Other RWAs'}
+            {value === 'all' ? 'All assets' : value === 'token' ? 'Solana tokens' : value === 'stock' ? 'Stocks' : value === 'etf' ? 'ETFs' : value === 'commodity' ? 'Commodities' : 'Other RWAs'}
           </button>
         )}
       </div>
@@ -136,11 +136,11 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
     {loading && <div className="spread-empty">Discovering tokenized assets with verified Solana contract addresses…</div>}
     {error && <div className="spread-empty error-text">{error}</div>}
     {!loading && !error && visible.length === 0 && <div className="spread-empty">{assets.length ? 'No assets match this search or filter.' : message || 'No matching Solana tokenized assets were returned by CoinGecko.'}</div>}
-    {!!visible.length && <div className="asset-discovery-list">
+    {!!visible.length && <><div className="asset-list-summary"><strong>{visible.length.toLocaleString()} assets</strong><span>Scroll inside this panel to browse · {assets.length.toLocaleString()} indexed</span></div><div className="asset-discovery-list">
       {visible.map(asset => <article className="asset-discovery-row" key={asset.mint}>
         <div className="asset-discovery-identity">
           {asset.image ? <img src={asset.image} alt="" loading="lazy" /> : <span className="asset-placeholder">{asset.symbol.slice(0, 2) || 'R'}</span>}
-          <span><strong>{asset.underlyingName} · {asset.name}</strong><small>{asset.symbol} · {asset.assetType.toUpperCase()} · {asset.issuer} · {asset.rwaId}</small></span>
+          <span><strong>{asset.underlyingName} · {asset.name}</strong><small>{asset.symbol} · {asset.assetType === 'token' ? 'SOLANA TOKEN' : asset.assetType.toUpperCase()} · {asset.issuer}{asset.rwaId ? ' · ' + asset.rwaId : ''}</small></span>
         </div>
         <div className="asset-discovery-metric"><small>PRICE</small><strong>{asset.priceUsd > 0 ? money(asset.priceUsd) : '—'}</strong></div>
         <div className="asset-discovery-metric"><small>24H VOLUME</small><strong>{compact(asset.volume24hUsd)}</strong></div>
@@ -149,7 +149,7 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
           <button type="button" className="asset-markets-btn" onClick={() => { setTradeSizeInput('1000'); setTradeSizeError(''); loadCexMarkets(asset, 1000); }}>{selectedCex?.id === asset.id ? 'Hide CEX' : 'CEX markets'}</button>
         </div>
       </article>)}
-    </div>}
+    </div></>}
     {selectedCex && <div className="cex-market-panel">
       <div className="cex-market-heading"><strong>{selectedCex.name} · Centralized exchange markets</strong><span>COINGECKO TICKERS</span></div>
       <form className="trade-size-control" onSubmit={event => {
@@ -217,6 +217,6 @@ export default function AssetDiscovery({ onSelectMint }: { onSelectMint: (mint: 
       </div>}
       <p className="fine-print">CEX tickers are matched to the CoinGecko asset ID, not proof of Solana-network deposit or withdrawal support. Verify the exchange's asset and network before considering any transfer.</p>
     </div>}
-    <p className="fine-print">CoinGecko-indexed assets only. The list checks a bounded set of high-market-cap RWAs and displays each issuer's distinct Solana token. A tokenized stock or fund is not necessarily direct ownership of the underlying security. Select an asset to inspect its Solana DEX pools in the market scanner.</p>
+    <p className="fine-print">Discovery includes CoinGecko's Solana ecosystem category where an explicit Solana mint is available, plus a bounded tokenized-RWA catalogue. It can include exchange-listed Solana-native assets such as JUP, MET and RAY when indexed by CoinGecko; it is not a complete registry of every mint or every exchange listing. CEX ticker availability is checked separately and does not prove Solana deposit/withdrawal support.</p>
   </section>;
 }
