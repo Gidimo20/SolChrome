@@ -19,7 +19,7 @@ type MarketResponse = {
   fetchedAt?: string; executionEstimate?: MarketEstimate | null;
   dexCexEstimate?: MarketEstimate | null; warnings?: string[]; error?: string;
 };
-type DiscoveryResponse = { assets?: Candidate[]; error?: string; fetchedAt?: string; limitation?: string };
+type DiscoveryResponse = { assets?: Candidate[]; error?: string; fetchedAt?: string; warnings?: string[]; limitation?: string };
 const money = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 3 });
 
 export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectMint: (mint: string) => void }) {
