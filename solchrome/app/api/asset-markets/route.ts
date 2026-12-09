@@ -31,7 +31,7 @@ type CexMarket = {
   lastTradeAt: string | null; tradeUrl: string | null;
 };
 
-const SUPPORTED_EXCHANGES = new Set(['binance', 'okx', 'bybit', 'gdax', 'gate', 'kucoin']);
+const SUPPORTED_EXCHANGES = new Set(['binance', 'okx', 'bybit', 'gdax', 'gate', 'kucoin', 'mexc', 'bitget', 'huobi', 'bitstamp']);
 const numeric = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -77,7 +77,7 @@ async function getDexReference(mint: string): Promise<DexReference[]> {
 async function getCexMarkets(coinId: string): Promise<CexMarket[]> {
   const params = new URLSearchParams({
     order: 'volume_desc', page: '1', depth: 'true',
-    exchange_ids: 'binance,okx,bybit,gdax,gate,kucoin',
+    exchange_ids: 'binance,okx,bybit,gdax,gate,kucoin,mexc,bitget,huobi,bitstamp',
   });
   const response = await fetch(
     coinGeckoUrl('/coins/' + encodeURIComponent(coinId) + '/tickers?' + params.toString()),
@@ -159,6 +159,14 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
     url = 'https://api.gateio.ws/api/v4/spot/order_book?currency_pair=' + base + '_' + quote + '&limit=50';
   } else if (market.exchangeId === 'kucoin') {
     url = 'https://api.kucoin.com/api/v1/market/orderbook/level2_20?symbol=' + base + '-' + quote;
+  } else if (market.exchangeId === 'mexc') {
+    url = 'https://api.mexc.com/api/v3/depth?symbol=' + base + quote + '&limit=50';
+  } else if (market.exchangeId === 'bitget') {
+    url = 'https://api.bitget.com/api/v2/spot/market/orderbook?symbol=' + base + quote + '&type=step0&limit=50';
+  } else if (market.exchangeId === 'huobi') {
+    url = 'https://api.huobi.pro/market/depth?symbol=' + (base + quote).toLowerCase() + '&type=step0';
+  } else if (market.exchangeId === 'bitstamp') {
+    url = 'https://www.bitstamp.net/api/v2/order_book/' + (base + quote).toLowerCase() + '/';
   } else return null;
 
   try {
@@ -181,6 +189,16 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
       const kucoin = payload as unknown as { code?: string; data?: { bids?: unknown[][]; asks?: unknown[][] } };
       if (kucoin.code !== '200000' || !kucoin.data) return null;
       return summarizeBook(market, kucoin.data.bids || [], kucoin.data.asks || []);
+    }
+    if (market.exchangeId === 'bitget') {
+      const bitget = payload as unknown as { code?: string; data?: { bids?: unknown[][]; asks?: unknown[][] } };
+      if (bitget.code !== '00000' || !bitget.data) return null;
+      return summarizeBook(market, bitget.data.bids || [], bitget.data.asks || []);
+    }
+    if (market.exchangeId === 'huobi') {
+      const huobi = payload as unknown as { status?: string; tick?: { bids?: unknown[][]; asks?: unknown[][] } };
+      if (huobi.status !== 'ok' || !huobi.tick) return null;
+      return summarizeBook(market, huobi.tick.bids || [], huobi.tick.asks || []);
     }
     return summarizeBook(market, payload.bids || [], payload.asks || []);
   } catch {
