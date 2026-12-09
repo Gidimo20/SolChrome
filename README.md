@@ -13,7 +13,7 @@ The application is designed for research and market monitoring. It does not prom
 | **Solana token search** | Search indexed Solana assets by token name, ticker, or mint address. |
 | **Tokenized stocks and RWAs** | Discover issuer-specific Solana mints from CoinGecko's RWA catalogue where explicit Solana contract mappings are available. |
 | **Market and venue comparison** | Review indexed Solana pool data and supported CEX market tickers for a selected asset. |
-| **CEX order-book analysis** | Fetch public order-book snapshots from Binance, OKX, Bybit, and Coinbase where a matching market is available. |
+| **CEX order-book analysis** | Fetch public order-book snapshots from Binance, OKX, Bybit, Coinbase, Gate.io, and KuCoin where a matching market is available. |
 | **Depth-based CEX estimates** | Simulate a selected trade size across visible asks and bids on different exchanges. |
 | **Jupiter DEX↔CEX estimates** | Compare Jupiter swap-route quotes with CEX order-book depth in both directions when token metadata and routes are available. |
 | **Selected-asset monitor** | Periodically refresh estimates for the selected asset and flag changes against a configurable net-profit threshold. |
