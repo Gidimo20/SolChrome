@@ -258,6 +258,42 @@ async function getJupiterQuote(inputMint: string, outputMint: string, amount: st
   return payload;
 }
 
+type DexDexSpread = {
+  buyVenue: string; sellVenue: string; buyPriceUsd: number; sellPriceUsd: number;
+  grossSpreadUsdPerToken: number; grossSpreadPct: number;
+  buyLiquidityUsd: number; sellLiquidityUsd: number;
+  buyVolume24hUsd: number; sellVolume24hUsd: number;
+  buyPoolUrl: string; sellPoolUrl: string;
+  classification: 'INDICATIVE_DEX_POOL_PRICE_SPREAD_NOT_EXECUTABLE';
+};
+
+function getDexDexSpreads(markets: DexReference[]): DexDexSpread[] {
+  const eligible = markets.filter(market => market.priceUsd > 0 && market.liquidityUsd >= 10000);
+  const candidates: DexDexSpread[] = [];
+  for (let i = 0; i < eligible.length; i++) {
+    for (let j = i + 1; j < eligible.length; j++) {
+      const first = eligible[i];
+      const second = eligible[j];
+      if (first.exchange === second.exchange) continue;
+      const buy = first.priceUsd <= second.priceUsd ? first : second;
+      const sell = buy === first ? second : first;
+      const grossSpreadUsdPerToken = sell.priceUsd - buy.priceUsd;
+      const grossSpreadPct = buy.priceUsd > 0 ? grossSpreadUsdPerToken / buy.priceUsd * 100 : 0;
+      if (grossSpreadPct <= 0) continue;
+      candidates.push({
+        buyVenue: 'Solana DEX · ' + buy.exchange, sellVenue: 'Solana DEX · ' + sell.exchange,
+        buyPriceUsd: buy.priceUsd, sellPriceUsd: sell.priceUsd,
+        grossSpreadUsdPerToken, grossSpreadPct,
+        buyLiquidityUsd: buy.liquidityUsd, sellLiquidityUsd: sell.liquidityUsd,
+        buyVolume24hUsd: buy.volume24hUsd, sellVolume24hUsd: sell.volume24hUsd,
+        buyPoolUrl: buy.poolUrl, sellPoolUrl: sell.poolUrl,
+        classification: 'INDICATIVE_DEX_POOL_PRICE_SPREAD_NOT_EXECUTABLE',
+      });
+    }
+  }
+  return candidates.sort((a, b) => b.grossSpreadPct - a.grossSpreadPct).slice(0, 10);
+}
+
 function readCexFeeBps(): number | null {
   const configured = process.env.SOLCHROME_CEX_TAKER_FEE_BPS?.trim();
   const parsed = configured ? Number(configured) : NaN;
@@ -424,6 +460,7 @@ export async function GET(request: NextRequest) {
   const executionEstimate = orderBooks.length >= 2 ? getExecutionEstimate(orderBooks, tradeSizeUsd) : null;
   const dexCexResult = mint ? await getDexCexEstimate(mint, orderBooks, tradeSizeUsd) : { estimate: null, warning: '' };
   const dexCexEstimate = dexCexResult.estimate;
+  const dexDexSpreads = getDexDexSpreads(dexMarkets);
   const warnings = [
     cexResult.status === 'rejected' ? 'Centralized-exchange tickers could not be loaded for this asset.' : '',
     mint && dexResult.status === 'rejected' ? 'Solana DEX pool data could not be loaded from CoinGecko.' : '',
@@ -461,8 +498,8 @@ export async function GET(request: NextRequest) {
     coinId, mint: mint || null,
     source: 'CoinGecko exchange tickers + direct public exchange order books + CoinGecko Onchain pools',
     fetchedAt: new Date().toISOString(),
-    markets, dexMarkets, orderBooks, crossVenue, executionEstimate, dexCexEstimate, warnings,
+    markets, dexMarkets, orderBooks, crossVenue, executionEstimate, dexCexEstimate, dexDexSpreads, warnings,
     message: markets.length ? '' : 'No supported centralized-exchange tickers were returned for this asset.',
-    limitation: 'The CoinGecko last-trade spread is indicative only. The order-book estimate simulates a buy across visible asks and a sell across visible bids for the selected USD notional, using the returned depth snapshot. It is not a guaranteed fill and excludes latency, exchange-specific fee tiers unless SOLCHROME_CEX_TAKER_FEE_BPS is configured, deposit/withdrawal availability, transfer costs, network delays, taxes and token restrictions. Stablecoin quote assets are treated as USD-equivalent for this estimate. The optional Jupiter comparison uses CoinGecko Onchain token decimals and Jupiter route output amounts, then compares them with visible CEX book depth. Jupiter route output includes quoted swap-route price impact and route fees, but not wallet execution costs, priority fees, CEX fees unless configured, transfer costs, network delays or deposit/withdrawal restrictions. Verify the exact asset and network before any transfer.',
+    limitation: 'The CoinGecko last-trade spread is indicative only. The order-book estimate simulates a buy across visible asks and a sell across visible bids for the selected USD notional, using the returned depth snapshot. It is not a guaranteed fill and excludes latency, exchange-specific fee tiers unless SOLCHROME_CEX_TAKER_FEE_BPS is configured, deposit/withdrawal availability, transfer costs, network delays, taxes and token restrictions. Stablecoin quote assets are treated as USD-equivalent for this estimate. The optional Jupiter comparison uses CoinGecko Onchain token decimals and Jupiter route output amounts, then compares them with visible CEX book depth. Jupiter route output includes quoted swap-route price impact and route fees, but not wallet execution costs, priority fees, CEX fees unless configured, transfer costs, network delays or deposit/withdrawal restrictions. DEX-to-DEX pool price differences are indicative snapshots only; they do not represent isolated executable quotes from each DEX and exclude swap fees, route price impact, transaction fees and execution risk. Verify the exact asset and network before any transfer.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120' } });
 }
