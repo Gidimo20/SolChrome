@@ -32,7 +32,7 @@ The application is designed for research and market monitoring. It does not prom
 |---|---|
 | **CoinGecko** | Primary asset discovery, RWA catalogue, market data, trending assets, indexed Solana pools, and indexed CEX tickers. |
 | **Jupiter** | Solana swap-route quotes and managed swap execution. |
-| **Binance, OKX, Bybit, Coinbase** | Public CEX order-book snapshots for supported spot markets. |
+| **Binance, OKX, Bybit, Coinbase, Gate.io, KuCoin** | Public CEX order-book snapshots for supported spot markets. |
 | **DexScreener** | Supporting indexed Solana DEX pair data for the DEX comparison module. |
 | **Helius** | Enhanced transaction data for configured wallet monitoring. |
 | **RugCheck** | Token risk reports and authority indicators. |
