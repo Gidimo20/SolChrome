@@ -31,7 +31,7 @@ type CexMarket = {
   lastTradeAt: string | null; tradeUrl: string | null;
 };
 
-const SUPPORTED_EXCHANGES = new Set(['binance', 'okx', 'bybit', 'gdax']);
+const SUPPORTED_EXCHANGES = new Set(['binance', 'okx', 'bybit', 'gdax', 'gate', 'kucoin']);
 const numeric = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -77,7 +77,7 @@ async function getDexReference(mint: string): Promise<DexReference[]> {
 async function getCexMarkets(coinId: string): Promise<CexMarket[]> {
   const params = new URLSearchParams({
     order: 'volume_desc', page: '1', depth: 'true',
-    exchange_ids: 'binance,okx,bybit,gdax',
+    exchange_ids: 'binance,okx,bybit,gdax,gate,kucoin',
   });
   const response = await fetch(
     coinGeckoUrl('/coins/' + encodeURIComponent(coinId) + '/tickers?' + params.toString()),
@@ -155,6 +155,10 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
     url = 'https://api.bybit.com/v5/market/orderbook?category=spot&symbol=' + base + quote + '&limit=50';
   } else if (market.exchangeId === 'gdax') {
     url = 'https://api.exchange.coinbase.com/products/' + base + '-' + quote + '/book?level=2';
+  } else if (market.exchangeId === 'gate') {
+    url = 'https://api.gateio.ws/api/v4/spot/order_book?currency_pair=' + base + '_' + quote + '&limit=50';
+  } else if (market.exchangeId === 'kucoin') {
+    url = 'https://api.kucoin.com/api/v1/market/orderbook/level2_20?symbol=' + base + '-' + quote;
   } else return null;
 
   try {
@@ -172,6 +176,11 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
     if (market.exchangeId === 'bybit') {
       if (payload.retCode !== 0 || !payload.result) return null;
       return summarizeBook(market, payload.result.b || [], payload.result.a || []);
+    }
+    if (market.exchangeId === 'kucoin') {
+      const kucoin = payload as unknown as { code?: string; data?: { bids?: unknown[][]; asks?: unknown[][] } };
+      if (kucoin.code !== '200000' || !kucoin.data) return null;
+      return summarizeBook(market, kucoin.data.bids || [], kucoin.data.asks || []);
     }
     return summarizeBook(market, payload.bids || [], payload.asks || []);
   } catch {
