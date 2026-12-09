@@ -166,9 +166,15 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
 
   return <section className="market-opportunity-dashboard" id="opportunities">
     <div className="market-opportunity-head">
-      <div><span className="eyebrow">AUTOMATIC SOLANA DISCOVERY</span><h2>Market-wide opportunity radar</h2>
-        <p>Discover Solana assets through CoinGecko, then verify candidates against CEX order books and Jupiter routes</p></div>
-      <span className="market-radar-count">{qualifiedCount} NET-QUALIFIED</span>
+      <div className="market-radar-title">
+        <span className="eyebrow">AUTOMATIC SOLANA DISCOVERY</span>
+        <h2>Market-wide opportunity radar</h2>
+        <p>Find and compare potential arbitrage routes across discovered Solana assets.</p>
+      </div>
+      <div className="market-radar-head-meta">
+        <span className="market-radar-count">{qualifiedCount} NET-QUALIFIED</span>
+        <span className={loading ? "market-radar-live scanning" : "market-radar-live"}><i />{loading ? "SCANNING" : "MONITORING"}</span>
+      </div>
     </div>
     <div className="market-radar-controls">
       <label>MIN DEX LIQUIDITY (USD)<input type="number" min="0" max="1000000000" value={minimumLiquidity} onChange={event => setMinimumLiquidity(event.target.value)} /></label>
@@ -180,23 +186,30 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
       </select></label>
     </div>
     <div className="market-radar-actions">
-      <button type="button" onClick={enableAlerts} disabled={alerts}>{alerts ? 'Browser alerts enabled' : 'Enable opportunity alerts'}</button>
+      <button type="button" className="market-radar-primary" onClick={() => setScanVersion(value => value + 1)} disabled={loading}>{loading ? 'Scanning…' : '↻ Scan now'}</button>
+      <button type="button" onClick={enableAlerts} disabled={alerts}>{alerts ? 'Alerts enabled' : 'Enable alerts'}</button>
+      <span>{loading ? 'Checking markets' : lastScan ? 'Updated ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for first scan'}</span>
       {alertMessage && <small>{alertMessage}</small>}
-      <button type="button" onClick={() => setScanVersion(value => value + 1)} disabled={loading}>Scan now</button>
-      <span>{loading ? 'Scanning candidates…' : lastScan ? 'Last scan ' + new Date(lastScan).toLocaleTimeString() : 'Waiting for scan'}</span>
     </div>
-    {message && <p className="market-radar-message">{message}</p>}
-    {rankedRows.length > 0 && <div className="market-radar-list">
-      <div className="market-radar-columns"><span>ASSET / DISCOVERY POOL</span><span>DEX LIQUIDITY</span><span>24H VOLUME</span><span>BEST DEPTH ESTIMATE</span><span>STATUS</span><span>ACTION</span></div>
+    <div className="market-radar-summary">
+      <div><span>ASSETS CHECKED</span><strong>{rows.length}</strong></div>
+      <div><span>NET QUALIFIED</span><strong>{qualifiedCount}</strong></div>
+      <div><span>LAST DISCOVERY</span><strong>{discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</strong></div>
+    </div>
+    {message && <details className="market-radar-notice"><summary>Discovery sources & coverage notes</summary><p>{message}</p></details>}
+    <div className="market-radar-results-head"><div><h3>Discovered opportunities</h3><p>Ranked by estimated net return where fee data is configured.</p></div><span>{rankedRows.length} ASSETS</span></div>
+    {rankedRows.length > 0 ? <div className="market-radar-list">
+      <div className="market-radar-columns"><span>ASSET</span><span>DEX LIQUIDITY</span><span>24H VOLUME</span><span>BEST ESTIMATE</span><span>STATUS</span><span /></div>
       {rankedRows.map((row, index) => <article className="market-radar-row" key={row.asset.mint}>
-        <div className="market-radar-asset"><strong>#{index + 1} {row.asset.name} ({row.asset.symbol})</strong><small>{row.asset.dex || 'Solana DEX'} · {row.asset.mint.slice(0, 6)}…{row.asset.mint.slice(-5)}</small></div>
-        <span>{money(row.asset.liquidityUsd)}</span><span>{money(row.asset.volume24hUsd)}</span>
-        <div className="market-radar-estimate">{row.estimate ? <><b>{row.estimate.net === null ? money(row.estimate.gross) + ' gross' : money(row.estimate.net) + ' net'}</b><small>{row.estimate.source} · {row.estimate.buy} → {row.estimate.sell}</small><small>Gross {money(row.estimate.gross)} ({row.estimate.grossPct.toFixed(3)}%)</small></> : <small>{row.warning || 'No order-book estimate returned'}</small>}</div>
+        <div className="market-radar-asset"><strong><em>#{index + 1}</em> {row.asset.name} <small>({row.asset.symbol})</small></strong><span>{row.asset.dex || 'Solana DEX'} · {row.asset.mint.slice(0, 6)}…{row.asset.mint.slice(-5)}</span></div>
+        <div className="market-radar-metric"><small>DEX LIQUIDITY</small><strong>{money(row.asset.liquidityUsd)}</strong></div>
+        <div className="market-radar-metric"><small>24H VOLUME</small><strong>{money(row.asset.volume24hUsd)}</strong></div>
+        <div className="market-radar-estimate">{row.estimate ? <><b>{row.estimate.net === null ? money(row.estimate.gross) + ' gross' : money(row.estimate.net) + ' net'}</b><small>{row.estimate.source}</small><small>{row.estimate.buy} → {row.estimate.sell}</small><small>Gross {money(row.estimate.gross)} ({row.estimate.grossPct.toFixed(3)}%)</small></> : <small>{row.warning || 'No order-book estimate returned'}</small>}</div>
         <span className={row.status.includes('Above') || row.status.includes('New opportunity') ? 'market-radar-status qualified' : 'market-radar-status'}>{row.status}</span>
-        <button type="button" className="asset-scan-btn" onClick={() => onSelectMint(row.asset.mint)}>Inspect</button>
+        <button type="button" className="market-radar-inspect" onClick={() => onSelectMint(row.asset.mint)}>Inspect <span>↗</span></button>
       </article>)}
-    </div>}
-    <div className="market-radar-footer"><span>Discovered {discoveredAt ? new Date(discoveredAt).toLocaleTimeString() : '—'}</span><span>Up to 12 discovered candidates plus recently qualifying assets · two concurrent checks</span></div>
-    <p className="fine-print">Discovery combines CoinGecko trending search, indexed Solana token pools and a bounded RWA catalogue sample. Candidates still need an indexed Solana pool and CoinGecko asset ID to pass the liquidity/volume filters. The scanner evaluates up to 20 candidates per cycle. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured; gross-only estimates are not promoted. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p>
+    </div> : <div className="market-radar-empty"><strong>{loading ? 'Discovering Solana markets…' : 'No eligible assets found'}</strong><span>{loading ? 'The radar is checking indexed pools and exchange depth.' : 'Try lowering the liquidity or volume filters, then scan again.'}</span></div>}
+    <div className="market-radar-footer"><span>Up to 20 assets per scan · two concurrent checks</span><span>Snapshots are indicative, not executable quotes.</span></div>
+    <details className="market-radar-disclaimer"><summary>How the radar works & important limitations</summary><p>Discovery combines CoinGecko trending search, indexed Solana token pools and a bounded RWA catalogue sample. Candidates need an indexed Solana pool and CoinGecko asset ID to pass the liquidity and volume filters. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. No orders are placed.</p></details>
   </section>;
 }
