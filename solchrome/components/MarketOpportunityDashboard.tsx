@@ -18,6 +18,7 @@ type MarketEstimate = {
 type MarketResponse = {
   fetchedAt?: string; executionEstimate?: MarketEstimate | null;
   dexCexEstimate?: MarketEstimate | null;
+  dexDexSpreads?: Array<{ buyVenue?: string; sellVenue?: string; grossSpreadUsdPerToken?: number; grossSpreadPct?: number }>;
   markets?: Array<{ exchange?: string }>;
   dexMarkets?: Array<{ exchange?: string }>;
   warnings?: string[]; error?: string;
@@ -112,6 +113,13 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
                 estimates.push({ source: 'Jupiter DEX ↔ CEX', buy: item.buyVenue || 'Jupiter/CEX', sell: item.sellVenue || 'CEX/Jupiter',
                   gross: Number(item.grossProfitUsd || 0), net: item.estimatedNetProfitUsd ?? null,
                   grossPct: Number(item.grossProfitPct || 0), tradeSizeUsd: Number(item.tradeSizeUsd || size) });
+              }
+              const bestDexDex = data.dexDexSpreads?.[0];
+              if (bestDexDex) {
+                estimates.push({ source: 'DEX ↔ DEX · indicative pool spread',
+                  buy: bestDexDex.buyVenue || 'Solana DEX', sell: bestDexDex.sellVenue || 'Solana DEX',
+                  gross: Number(bestDexDex.grossSpreadUsdPerToken || 0), net: null,
+                  grossPct: Number(bestDexDex.grossSpreadPct || 0), tradeSizeUsd: size });
               }
               const net = estimates.filter(item => item.net !== null).sort((a, b) => (b.net || 0) - (a.net || 0));
               const best = net[0] || estimates.sort((a, b) => b.gross - a.gross)[0] || null;
