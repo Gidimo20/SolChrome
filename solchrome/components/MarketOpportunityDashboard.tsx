@@ -10,14 +10,17 @@ type Estimate = {
   source: string; buy: string; sell: string; gross: number; net: number | null;
   grossPct: number; tradeSizeUsd: number;
 };
-type Row = { asset: Candidate; estimate: Estimate | null; status: string; checkedAt: string; warning: string };
+type Row = { asset: Candidate; estimate: Estimate | null; status: string; checkedAt: string; warning: string; cexVenues: string[]; dexVenues: string[] };
 type MarketEstimate = {
   buyExchange?: string; sellExchange?: string; buyVenue?: string; sellVenue?: string;
   grossProfitUsd?: number; grossProfitPct?: number; estimatedNetProfitUsd?: number | null; tradeSizeUsd?: number;
 };
 type MarketResponse = {
   fetchedAt?: string; executionEstimate?: MarketEstimate | null;
-  dexCexEstimate?: MarketEstimate | null; warnings?: string[]; error?: string;
+  dexCexEstimate?: MarketEstimate | null;
+  markets?: Array<{ exchange?: string }>;
+  dexMarkets?: Array<{ exchange?: string }>;
+  warnings?: string[]; error?: string;
 };
 type DiscoveryResponse = { assets?: Candidate[]; error?: string; fetchedAt?: string; warnings?: string[]; limitation?: string };
 const money = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 3 });
@@ -124,10 +127,12 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
               }
               previousQualified.current[asset.mint] = qualifies;
               return { asset, estimate: best, status, checkedAt: data.fetchedAt || new Date().toISOString(),
-                warning: (data.warnings || []).join(' ') };
+                warning: (data.warnings || []).join(' '),
+                cexVenues: [...new Set((data.markets || []).map(market => market.exchange || '').filter(Boolean))],
+                dexVenues: [...new Set((data.dexMarkets || []).map(market => market.exchange || '').filter(Boolean))] };
             } catch (error) {
               return { asset, estimate: null, status: 'Snapshot unavailable', checkedAt: new Date().toISOString(),
-                warning: error instanceof Error ? error.message : 'Market snapshot failed.' };
+                warning: error instanceof Error ? error.message : 'Market snapshot failed.', cexVenues: [], dexVenues: [] };
             }
           }));
           if (!active) return;
@@ -201,7 +206,9 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
     {rankedRows.length > 0 ? <div className="market-radar-list">
       <div className="market-radar-columns"><span>ASSET</span><span>DEX LIQUIDITY</span><span>24H VOLUME</span><span>BEST ESTIMATE</span><span>STATUS</span><span /></div>
       {rankedRows.map((row, index) => <article className="market-radar-row" key={row.asset.mint}>
-        <div className="market-radar-asset"><strong><em>#{index + 1}</em> {row.asset.name} <small>({row.asset.symbol})</small></strong><span>{row.asset.dex || 'Solana DEX'} · {row.asset.mint.slice(0, 6)}…{row.asset.mint.slice(-5)}</span></div>
+        <div className="market-radar-asset"><strong><em>#{index + 1}</em> {row.asset.name} <small>({row.asset.symbol})</small></strong><span>{row.asset.dex || 'Solana DEX'} · {row.asset.mint.slice(0, 6)}…{row.asset.mint.slice(-5)}</span>
+          {(row.cexVenues.length > 0 || row.dexVenues.length > 0) && <small className="market-radar-venue-coverage">CEX: {row.cexVenues.join(', ') || '—'} · DEX: {row.dexVenues.join(', ') || '—'}</small>}
+        </div>
         <div className="market-radar-metric"><small>DEX LIQUIDITY</small><strong>{money(row.asset.liquidityUsd)}</strong></div>
         <div className="market-radar-metric"><small>24H VOLUME</small><strong>{money(row.asset.volume24hUsd)}</strong></div>
         <div className="market-radar-estimate">{row.estimate ? <><b>{row.estimate.net === null ? money(row.estimate.gross) + ' gross' : money(row.estimate.net) + ' net'}</b><small>{row.estimate.source}</small><small>{row.estimate.buy} → {row.estimate.sell}</small><small>Gross {money(row.estimate.gross)} ({row.estimate.grossPct.toFixed(3)}%)</small></> : <small>{row.warning || 'No order-book estimate returned'}</small>}</div>
