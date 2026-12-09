@@ -31,7 +31,7 @@ type CexMarket = {
   lastTradeAt: string | null; tradeUrl: string | null;
 };
 
-const SUPPORTED_EXCHANGES = new Set(['binance', 'okx', 'bybit', 'gdax', 'gate', 'kucoin', 'mexc', 'bitget', 'huobi', 'bitstamp']);
+const SUPPORTED_EXCHANGES = new Set(['binance', 'okx', 'bybit', 'gdax', 'gate', 'kucoin', 'mexc', 'bitget', 'huobi', 'bitstamp', 'kraken']);
 const numeric = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -77,7 +77,7 @@ async function getDexReference(mint: string): Promise<DexReference[]> {
 async function getCexMarkets(coinId: string): Promise<CexMarket[]> {
   const params = new URLSearchParams({
     order: 'volume_desc', page: '1', depth: 'true',
-    exchange_ids: 'binance,okx,bybit,gdax,gate,kucoin,mexc,bitget,huobi,bitstamp',
+    exchange_ids: 'binance,okx,bybit,gdax,gate,kucoin,mexc,bitget,huobi,bitstamp,kraken',
   });
   const response = await fetch(
     coinGeckoUrl('/coins/' + encodeURIComponent(coinId) + '/tickers?' + params.toString()),
@@ -167,6 +167,10 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
     url = 'https://api.huobi.pro/market/depth?symbol=' + (base + quote).toLowerCase() + '&type=step0';
   } else if (market.exchangeId === 'bitstamp') {
     url = 'https://www.bitstamp.net/api/v2/order_book/' + (base + quote).toLowerCase() + '/';
+  } else if (market.exchangeId === 'kraken') {
+    const krakenBase = base === 'BTC' ? 'XBT' : base;
+    const krakenPair = krakenBase + quote;
+    url = 'https://api.kraken.com/0/public/Depth?pair=' + encodeURIComponent(krakenPair) + '&count=50';
   } else return null;
 
   try {
@@ -199,6 +203,13 @@ async function fetchOrderBook(market: CexMarket): Promise<OrderBook | null> {
       const huobi = payload as unknown as { status?: string; tick?: { bids?: unknown[][]; asks?: unknown[][] } };
       if (huobi.status !== 'ok' || !huobi.tick) return null;
       return summarizeBook(market, huobi.tick.bids || [], huobi.tick.asks || []);
+    }
+    if (market.exchangeId === 'kraken') {
+      const kraken = payload as unknown as { error?: string[]; result?: Record<string, { bids?: unknown[][]; asks?: unknown[][] }> };
+      if ((kraken.error || []).length || !kraken.result) return null;
+      const book = Object.values(kraken.result)[0];
+      if (!book) return null;
+      return summarizeBook(market, book.bids || [], book.asks || []);
     }
     return summarizeBook(market, payload.bids || [], payload.asks || []);
   } catch {
