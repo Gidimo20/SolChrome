@@ -37,7 +37,7 @@ export async function GET(request: Request) {
         if (!mint || (stableSymbols.has(symbol) && tokenId === quoteId)) continue;
         if (wrappedSymbols.has(symbol) && liquidity < 5_000_000) continue;
         const isBase = tokenId === baseId, price = Number(isBase ? attr.base_token_price_usd : attr.quote_token_price_usd);
-        const change = Number(attr.price_change_percentage?.h24);
+        const change = isBase && attr.price_change_percentage?.h24 != null ? Number(attr.price_change_percentage.h24) : Number.NaN;
         const candidate: TrendingAsset = { id: mint, name: String(tokenAttr.name || symbol || 'Solana token'), symbol: symbol || 'TOKEN', mint,
           image: tokenAttr.image_url || null, priceUsd: Number.isFinite(price) && price > 0 ? price : null,
           change24hPct: Number.isFinite(change) ? change : null, liquidityUsd: liquidity,
