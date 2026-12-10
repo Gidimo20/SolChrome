@@ -1,76 +1,115 @@
 import { NextResponse } from 'next/server';
-import { getCoinGeckoSolPrice } from '@/lib/coingecko';
+import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type NativeTransfer = { fromUserAccount?: string; toUserAccount?: string; amount?: number };
-type TokenTransfer = { fromUserAccount?: string; toUserAccount?: string; mint?: string; tokenAmount?: number };
-type EnhancedTransaction = {
-  signature?: string; type?: string; timestamp?: number; description?: string;
-  nativeTransfers?: NativeTransfer[]; tokenTransfers?: TokenTransfer[];
+type Resource = { id?: string; attributes?: Record<string, any>; relationships?: Record<string, { data?: { id?: string } }> };
+type WhaleTrade = { id?: string; attributes?: Record<string, any> };
+type WhaleAlert = {
+  wallet: string; label: string; walletTags: string[]; walletType?: string;
+  signature: string; type: string; direction: 'BUY'; tokenName: string; tokenSymbol: string;
+  tokenAddress: string; estimatedUsd: number; solAmount: number; timestamp: string | null;
+  description: string; venue: string;
 };
 
-export async function GET() {
-  const key = process.env.HELIUS_API_KEY;
-  const wallets = [...new Set((process.env.HELIUS_WHALE_WALLETS || '').split(',').map(x => x.trim()).filter(Boolean))].slice(0, 10);
-  if (!key) return NextResponse.json({ alerts: [], message: 'Add HELIUS_API_KEY and HELIUS_WHALE_WALLETS to .env.local to enable wallet monitoring.' });
-  if (!wallets.length) return NextResponse.json({ alerts: [], message: 'Add comma-separated wallet addresses to HELIUS_WHALE_WALLETS.' });
+async function cg(path: string) {
+  const response = await fetch(coinGeckoUrl(path), { headers: coinGeckoHeaders(), cache: 'no-store', signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`CoinGecko Onchain API returned HTTP ${response.status}.`);
+  return response.json();
+}
 
-  let solUsd = 0;
-  try { solUsd = await getCoinGeckoSolPrice(); } catch { /* report SOL quantities without a USD estimate */ }
-  const configuredThreshold = Number(process.env.WHALE_MIN_USD || 10000);
-  const minimumUsd = Number.isFinite(configuredThreshold) ? Math.max(0, configuredThreshold) : 10000;
-
-  const results = await Promise.all(wallets.map(async (wallet) => {
-    try {
-      const url = new URL('https://api-mainnet.helius-rpc.com/v0/addresses/' + encodeURIComponent(wallet) + '/transactions');
-      url.searchParams.set('api-key', key);
-      url.searchParams.set('limit', '20');
-      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
-      if (!response.ok) return [];
-      const data: EnhancedTransaction[] = await response.json();
-      if (!Array.isArray(data)) return [];
-      return data.map(tx => ({ wallet, tx }));
-    } catch { return []; }
-  }));
-
-  const rows = results.flat();
-  const alerts = rows.map(({ wallet, tx }) => {
-    const native = tx.nativeTransfers || [];
-    const incomingLamports = native.filter(t => t.toUserAccount === wallet).reduce((sum, t) => sum + Number(t.amount || 0), 0);
-    const outgoingLamports = native.filter(t => t.fromUserAccount === wallet).reduce((sum, t) => sum + Number(t.amount || 0), 0);
-    const incomingSol = incomingLamports / 1e9;
-    const outgoingSol = outgoingLamports / 1e9;
-    const grossSol = incomingSol + outgoingSol;
-    const tokenTransfers = (tx.tokenTransfers || []).filter(t => t.fromUserAccount === wallet || t.toUserAccount === wallet);
-    const incomingTokenTransfers = tokenTransfers.filter(t => t.toUserAccount === wallet);
-    const outgoingTokenTransfers = tokenTransfers.filter(t => t.fromUserAccount === wallet);
-    const solTransferUsd = grossSol * solUsd;
-    const estimatedUsd = solTransferUsd;
-    let direction = incomingSol > outgoingSol ? 'SOL received' : outgoingSol > incomingSol ? 'SOL sent' : 'Token transfer';
-    if (String(tx.type).toUpperCase() === 'SWAP') {
-      if (incomingTokenTransfers.length && outgoingSol > 0) direction = 'Possible token buy';
-      else if (outgoingTokenTransfers.length && incomingSol > 0) direction = 'Possible token sell';
-      else direction = 'Swap activity';
-    } else if (incomingTokenTransfers.length && !outgoingTokenTransfers.length) direction = 'Token received';
-    else if (outgoingTokenTransfers.length && !incomingTokenTransfers.length) direction = 'Token sent';
-
+async function getIdentity(wallet: string, apiKey: string) {
+  try {
+    const response = await fetch(`https://api.helius.xyz/v1/wallet/${encodeURIComponent(wallet)}/identity?api-key=${encodeURIComponent(apiKey)}`, {
+      cache: 'no-store', signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return { label: wallet.slice(0,5)+'…'+wallet.slice(-4), tags: [], type: 'Unlabelled wallet' };
+    const data = await response.json();
+    const tags = Array.isArray(data.tags) ? data.tags.map((tag: any) => typeof tag === 'string' ? tag : tag.name || tag.label).filter(Boolean) : [];
     return {
-      wallet, label: wallet.slice(0, 5) + '…' + wallet.slice(-4),
-      signature: tx.signature || '', type: tx.type || 'TRANSACTION', direction,
-      solAmount: Number(grossSol.toFixed(4)),
-      estimatedUsd: estimatedUsd > 0 ? Number(estimatedUsd.toFixed(2)) : null,
-      tokenTransfers: tokenTransfers.length,
-      tokenMints: [...new Set(tokenTransfers.map(t => t.mint).filter(Boolean))].slice(0, 5),
-      timestamp: tx.timestamp || null, description: tx.description || '',
-      qualifiesAsLargeTransfer: estimatedUsd >= minimumUsd && estimatedUsd > 0,
+      label: data.name || data.identity || data.label || (tags[0] ? String(tags[0]) : wallet.slice(0,5)+'…'+wallet.slice(-4)),
+      tags: tags.slice(0,8), type: data.type || data.accountType || 'Wallet',
     };
-  }).filter(alert => alert.qualifiesAsLargeTransfer)
-    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 20);
+  } catch {
+    return { label: wallet.slice(0,5)+'…'+wallet.slice(-4), tags: [], type: 'Unlabelled wallet' };
+  }
+}
 
-  const message = alerts.length
-    ? 'Large SOL or token transfer activity from configured wallets. “Possible buy/sell” is inferred from parsed swap transfers and is not proof of a trade motive.'
-    : 'No transfers above the configured threshold were found in the latest transactions. SOL transfers are valued using CoinGecko.';
-  return NextResponse.json({ alerts, thresholdUsd: minimumUsd, message }, { headers: { 'Cache-Control': 'no-store' } });
+export async function GET() {
+  const minimumUsd = Math.max(100000, Number(process.env.WHALE_MIN_USD || 100000));
+  const heliusKey = process.env.HELIUS_API_KEY;
+  try {
+    const poolData = await cg('/onchain/networks/solana/pools/megafilter?sort=h24_volume_usd_desc&page=1&include=base_token,quote_token,dex');
+    const pools: Resource[] = Array.isArray(poolData.data) ? poolData.data : [];
+    const included: Resource[] = Array.isArray(poolData.included) ? poolData.included : [];
+    const includedById = new Map(included.map(item => [item.id || '', item]));
+    const candidates = pools
+      .filter(pool => Number(pool.attributes?.reserve_in_usd || 0) >= 5_000_000)
+      .slice(0, 12);
+    const tradePages = await Promise.all(candidates.map(async pool => {
+      const address = String(pool.attributes?.address || pool.id?.split('_').slice(1).join('_') || '');
+      if (!address) return { pool, address, trades: [] as WhaleTrade[] };
+      try {
+        const data = await cg('/onchain/networks/solana/pools/'+encodeURIComponent(address)+'/trades');
+        return { pool, address, trades: (Array.isArray(data.data) ? data.data : []) as WhaleTrade[] };
+      } catch { return { pool, address, trades: [] as WhaleTrade[] }; }
+    }));
+
+    const detected: Array<{ wallet: string; signature: string; tokenName: string; tokenSymbol: string; tokenAddress: string; usd: number; timestamp: string | null; venue: string; raw: any }> = [];
+    for (const { pool, address, trades } of tradePages) {
+      const baseId = pool.relationships?.base_token?.data?.id || '';
+      const baseToken = includedById.get(baseId);
+      const tokenAttr = baseToken?.attributes || {};
+      const tokenAddress = String(tokenAttr.address || baseId.split('_').slice(1).join('_') || '');
+      const tokenName = String(tokenAttr.name || tokenAttr.symbol || 'Solana token');
+      const tokenSymbol = String(tokenAttr.symbol || 'TOKEN').toUpperCase();
+      const venueId = pool.relationships?.dex?.data?.id || '';
+      const venue = String(includedById.get(venueId)?.attributes?.name || venueId || 'Solana DEX');
+      for (const trade of trades) {
+        const attr = trade.attributes || {};
+        const kind = String(attr.kind || '').toLowerCase();
+        const usd = Number(attr.volume_in_usd || attr.volume_usd || 0);
+        const wallet = String(attr.tx_from_address || attr.from_address || '');
+        const signature = String(attr.tx_hash || attr.transaction_hash || trade.id || '');
+        if (kind !== 'buy' || usd < minimumUsd || !wallet || !signature) continue;
+        detected.push({
+          wallet, signature, tokenName, tokenSymbol, tokenAddress, usd,
+          timestamp: attr.block_timestamp || attr.block_created_at || null, venue, raw: attr,
+        });
+      }
+    }
+
+    const unique = [...new Map(detected.map(item => [item.signature, item])).values()]
+      .sort((a,b) => b.usd-a.usd).slice(0,20);
+    const identities = new Map<string, Awaited<ReturnType<typeof getIdentity>>>();
+    if (heliusKey) {
+      await Promise.all([...new Set(unique.map(item => item.wallet))].map(async wallet => {
+        identities.set(wallet, await getIdentity(wallet, heliusKey));
+      }));
+    }
+    const alerts: WhaleAlert[] = unique.map(item => {
+      const identity = identities.get(item.wallet);
+      return {
+        wallet: item.wallet, label: identity?.label || item.wallet.slice(0,5)+'…'+item.wallet.slice(-4),
+        walletTags: identity?.tags || [], walletType: identity?.type || 'Wallet',
+        signature: item.signature, type: 'DEX_TRADE', direction: 'BUY',
+        tokenName: item.tokenName, tokenSymbol: item.tokenSymbol, tokenAddress: item.tokenAddress,
+        estimatedUsd: Number(item.usd.toFixed(2)), solAmount: 0, timestamp: item.timestamp,
+        description: 'Buy trade indexed from a Solana liquidity pool.', venue: item.venue,
+      };
+    });
+    const message = !heliusKey
+      ? 'CoinGecko trade detection is active, but add HELIUS_API_KEY to enrich detected wallets with public identity labels. Unlabelled wallets remain visible.'
+      : alerts.length ? 'Large Solana buy trades detected from high-liquidity pools. Helius identity labels are shown when available; labels do not establish a wallet owner’s real-world identity.'
+      : 'No $100,000+ buy trades were found in the latest trades from the monitored pools.';
+    return NextResponse.json({
+      alerts, thresholdUsd: minimumUsd, message,
+      source: 'CoinGecko Onchain pool trades + Helius wallet identity',
+      monitoredPools: candidates.length, fetchedAt: new Date().toISOString(),
+      coverage: 'This scans recent trades from the top 12 Solana pools with at least $5M liquidity returned by CoinGecko Megafilter. It is not a complete chain-wide historical scan of every Solana pool.',
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    return NextResponse.json({ alerts: [], thresholdUsd: minimumUsd, message: error instanceof Error ? error.message : 'Whale trade feed unavailable.', source: 'CoinGecko Onchain + Helius' }, { status: 502 });
+  }
 }
