@@ -10,14 +10,25 @@ async function cg(path: string) {
   if (!response.ok) throw new Error(`CoinGecko Onchain API returned HTTP ${response.status}.`);
   return response.json();
 }
-async function getIdentity(wallet: string, apiKey: string) {
+async function getIdentities(wallets: string[], apiKey: string) {
+  const fallback = new Map(wallets.map(wallet => [wallet, { label: wallet.slice(0,5)+'…'+wallet.slice(-4), tags: [] as string[], type: 'Unlabelled wallet' }]));
+  if (!wallets.length) return fallback;
   try {
-    const response = await fetch(`https://api.helius.xyz/v1/wallet/${encodeURIComponent(wallet)}/identity?api-key=${encodeURIComponent(apiKey)}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return { label: wallet.slice(0,5)+'…'+wallet.slice(-4), tags: [], type: 'Unlabelled wallet' };
-    const data = await response.json();
-    const tags = Array.isArray(data.tags) ? data.tags.map((tag: any) => typeof tag === 'string' ? tag : tag.name || tag.label).filter(Boolean) : [];
-    return { label: data.name || data.identity || data.label || (tags[0] ? String(tags[0]) : wallet.slice(0,5)+'…'+wallet.slice(-4)), tags: tags.slice(0,8), type: data.type || data.accountType || 'Wallet' };
-  } catch { return { label: wallet.slice(0,5)+'…'+wallet.slice(-4), tags: [], type: 'Unlabelled wallet' }; }
+    const response = await fetch('https://api.helius.xyz/v1/wallet/batch-identity?api-key='+encodeURIComponent(apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ addresses: wallets }), cache: 'no-store', signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return fallback;
+    const payload = await response.json();
+    const rows = Array.isArray(payload) ? payload : Array.isArray(payload.data) ? payload.data : Array.isArray(payload.identities) ? payload.identities : [];
+    for (const row of rows) {
+      const wallet = String(row.address || row.wallet || '');
+      if (!wallet || !fallback.has(wallet)) continue;
+      const tags = Array.isArray(row.tags) ? row.tags.map((tag: any) => typeof tag === 'string' ? tag : tag.name || tag.label).filter(Boolean) : [];
+      fallback.set(wallet, { label: row.name || row.identity || row.label || (tags[0] ? String(tags[0]) : wallet.slice(0,5)+'…'+wallet.slice(-4)), tags: tags.slice(0,8), type: row.type || row.category || 'Wallet' });
+    }
+  } catch { /* keep address-only labels when Helius identity lookup is unavailable */ }
+  return fallback;
 }
 export async function GET() {
   const configured = Number(process.env.WHALE_MIN_USD || 100000);
@@ -49,8 +60,7 @@ export async function GET() {
       }
     }
     const unique = [...new Map(detected.map(item => [item.signature, item])).values()].sort((a,b) => b.usd-a.usd).slice(0,20);
-    const identities = new Map<string, Awaited<ReturnType<typeof getIdentity>>>();
-    if (heliusKey) await Promise.all([...new Set(unique.map(item => item.wallet))].map(async wallet => identities.set(wallet, await getIdentity(wallet, heliusKey))));
+    const identities = heliusKey ? await getIdentities([...new Set(unique.map(item => item.wallet))], heliusKey) : new Map();
     const alerts: WhaleAlert[] = unique.map(item => {
       const identity = identities.get(item.wallet);
       return { wallet: item.wallet, label: identity?.label || item.wallet.slice(0,5)+'…'+item.wallet.slice(-4), walletTags: identity?.tags || [], walletType: identity?.type || 'Wallet',
