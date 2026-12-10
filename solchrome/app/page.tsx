@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { subscribeLiveSol, getLiveSolSnapshot, getLiveSolServerSnapshot, refreshLiveSol } from '@/lib/live-market-store';
 import MarketScanner from '@/components/MarketScanner';
 import AssetDiscovery from '@/components/AssetDiscovery';
 import SolanaTokenSearch from '@/components/SolanaTokenSearch';
@@ -26,11 +27,12 @@ const dashboardViews: { id: DashboardView; icon: string }[] = [
 const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
 
 export default function Home() {
-  const [solPrice, setSolPrice] = useState(0);
-  const [priceSource, setPriceSource] = useState('Connecting');
-  const [lastUpdated, setLastUpdated] = useState('Waiting for data');
-  const [refreshing, setRefreshing] = useState(false);
-  const priceRequestInFlight = useRef(false);
+  const liveMarket = useSyncExternalStore(subscribeLiveSol, getLiveSolSnapshot, getLiveSolServerSnapshot);
+  const [clock, setClock] = useState(Date.now());
+  const solPrice = liveMarket?.price || 0;
+  const priceSource = liveMarket?.live ? 'CoinGecko stream' : liveMarket ? 'Reconnecting' : 'Connecting';
+  const lastUpdated = liveMarket?.emittedAt ? Math.max(0, Math.floor((clock - new Date(liveMarket.emittedAt).getTime()) / 1000)) + 's ago' : 'Waiting for data';
+  const refreshing = false;
   const [activeTab, setActiveTab] = useState<DashboardView>('Overview');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
@@ -60,22 +62,7 @@ export default function Home() {
   const [trendingMessage, setTrendingMessage] = useState('Loading trending markets…');
   const [trendingRefreshing, setTrendingRefreshing] = useState(false);
 
-  async function refreshPrices() {
-    if (priceRequestInFlight.current) return;
-    priceRequestInFlight.current = true;
-    setRefreshing(true);
-    try {
-      const r = await fetch('/api/price', { cache: 'no-store' });
-      const data: PriceResponse = await r.json();
-      if (!r.ok || !data.price) throw new Error(data.error || 'Price feed unavailable');
-      setSolPrice(data.price);
-      setPriceSource(data.source || 'Live feed');
-      setLastUpdated(new Date().toLocaleTimeString());
-    } catch (e) {
-      setPriceSource('Unavailable');
-      setLastUpdated(e instanceof Error ? e.message : 'Could not load price');
-    } finally { setRefreshing(false); priceRequestInFlight.current = false; }
-  }
+  function refreshPrices() { refreshLiveSol(); }
 
   async function refreshWhales() {
     try {
@@ -101,14 +88,14 @@ export default function Home() {
   }
 
   useEffect(() => {
-    refreshPrices(); refreshWhales(); refreshTrending();
-    const priceTimer = setInterval(refreshPrices, 1000);
-    const whaleTimer = setInterval(refreshWhales, 60000);
-    const trendingTimer = setInterval(refreshTrending, 300000);
-    return () => { clearInterval(priceTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
+    refreshWhales(); refreshTrending();
+    const clockTimer = setInterval(() => setClock(Date.now()), 1000);
+    const whaleTimer = setInterval(refreshWhales, 15000);
+    const trendingTimer = setInterval(refreshTrending, 12000);
+    return () => { clearInterval(clockTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
   }, []);
 
-  const priceLabel = solPrice ? money(solPrice) : 'Loading…';
+  const priceLabel = solPrice ? money(solPrice) : 'Connecting…';
 
   function selectAssetMint(value: string) {
     setSelectedMarketMint(value);
@@ -136,15 +123,18 @@ export default function Home() {
       <div className="sidebar-bottom"><div className="network-dot"/> Solana Mainnet <span className="online">●</span><p>Built for traders who value clarity.</p><span className="version">SOLCHROME · EARLY ACCESS</span></div>
     </aside>
     <section className="main-area" id="top">
-      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><span className="live-indicator"><i/> LIVE DATA</span></div></header>
+      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><span className="live-indicator"><i/> LIVE DATA · 1S STREAM</span></div></header>
       <div className="content">
         {activeTab === 'Overview' && <>
           <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
           <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div><button className="refresh-btn" onClick={refreshPrices} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh data'}</button></div>
           <section className="stats-grid">
-            <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>Checked {lastUpdated}</span></div></article>
+            <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● LIVE · {priceSource}</span><span>Updated {lastUpdated}</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>SOL 24H CHANGE</span><span className="stat-icon">↕</span></div><div className="stat-value">{liveMarket ? (liveMarket.change24h>=0?'+':'')+liveMarket.change24h.toFixed(2)+'%' : '—'}</div><div className="stat-foot"><span>CoinGecko market data</span><span>24 hours</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>SOL 24H VOLUME</span><span className="stat-icon">◷</span></div><div className="stat-value small-value">{liveMarket ? money(liveMarket.volume24h) : '—'}</div><div className="stat-foot"><span>USD volume</span><span>CoinGecko</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>SOL MARKET CAP</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{liveMarket ? money(liveMarket.marketCap) : '—'}</div><div className="stat-foot"><span>Market capitalization</span><span>CoinGecko</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">1 sec</div><div className="stat-foot"><span>UI polling interval</span><span>CoinGecko source</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>LIVE STREAM</span><span className="stat-icon">◷</span></div><div className="stat-value">1 sec</div><div className="stat-foot"><span>Interpolated UI ticks</span><span>12s upstream cache</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
           </section>
           <SolChart />
