@@ -60,7 +60,7 @@ For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. No news-bot
 ### Trending Solana assets
 
 - `GET /api/trending` uses CoinGecko Onchain's Solana `trending_pools` endpoint, not CoinGecko's global trending search.
-- The dashboard extracts the base and quote tokens from Solana pools, deduplicates by Solana mint, and requires at least $1 million in pool liquidity.
+- The dashboard extracts the base and quote tokens from Solana pools, deduplicates by Solana mint, and requires at least $1 million in pool liquidity; recognized wrapped assets must have at least $5 million in pool liquidity.
 - Multichain assets are included only when the asset has a Solana token mint and a qualifying Solana pool. Wrapped assets are included only when they appear in a qualifying deep Solana pool.
 - The feed reflects CoinGecko/GeckoTerminal's indexed trending pools; it is not a complete list of every Solana token or every pool. The trending-pools endpoint has its own provider refresh cadence.
 
