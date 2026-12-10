@@ -23,7 +23,7 @@ const dashboardViews: { id: DashboardView; icon: string }[] = [
   { id: 'CA Scanner', icon: '⬡' },
   { id: 'Community', icon: '◌' },
 ];
-const priceRefreshSeconds = 60;
+const priceRefreshSeconds = 1;
 const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
 
 export default function Home() {
@@ -145,10 +145,9 @@ export default function Home() {
         {activeTab === 'Overview' && <>
           <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
           <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div></div>
-          <section className="stats-grid">
+          <section className="stats-grid !grid-cols-3 max-[1050px]:!grid-cols-2">
             <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>Checked {lastUpdated}</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">{priceRefreshSeconds} sec</div><div className="stat-foot"><span>Automatic refresh</span><span>CoinGecko source</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
           </section>
           <SolChart />

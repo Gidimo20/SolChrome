@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCoinGeckoSolPrice } from '@/lib/coingecko';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const priceCacheTtlMs=60_000;
+const priceCacheTtlMs=1_000;
 let cachedPrice=0, cachedAt=0, inFlight:Promise<number>|null=null;
 export async function GET(){
   try{
