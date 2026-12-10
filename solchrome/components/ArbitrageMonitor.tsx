@@ -57,7 +57,7 @@ export default function ArbitrageMonitor({
   coinId, mint, symbol, tradeSizeUsd, executionEstimate, dexCexEstimate, loading,
 }: Props) {
   const [minimumProfit, setMinimumProfit] = useState('1');
-  const [intervalSeconds, setIntervalSeconds] = useState('60');
+  const [intervalSeconds, setIntervalSeconds] = useState('1');
   const [snapshot, setSnapshot] = useState<Snapshot>({});
   const [lastChecked, setLastChecked] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -188,10 +188,9 @@ export default function ArbitrageMonitor({
       </label>
       <label>REFRESH INTERVAL
         <select value={intervalSeconds} onChange={event => setIntervalSeconds(event.target.value)}>
-          <option value="30">30 seconds</option>
-          <option value="60">60 seconds</option>
-          <option value="120">2 minutes</option>
-          <option value="300">5 minutes</option>
+          <option value="1">1 second</option>
+          <option value="5">5 seconds</option>
+          <option value="15">15 seconds</option>
         </select>
       </label>
     </div>
