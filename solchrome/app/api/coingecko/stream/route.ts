@@ -13,12 +13,14 @@ export async function GET(request: Request) {
   let currentPrice = 0;
   let transitionStarted = Date.now();
   let lastSourceAt = '';
+  let lastGood: Awaited<ReturnType<typeof getSolMarketSnapshot>> | null = null;
   const stream = new ReadableStream({
     async start(controller) {
       const send = (payload: unknown) => { if (!stopped) controller.enqueue(encoder.encode('data: ' + JSON.stringify(payload) + '\\n\\n')); };
       const tick = async () => {
         try {
           const data = await getSolMarketSnapshot();
+          lastGood = data;
           if (data.sourceUpdatedAt !== lastSourceAt) {
             previousPrice = currentPrice || data.price;
             currentPrice = data.price;
@@ -29,7 +31,7 @@ export async function GET(request: Request) {
           const interpolated = previousPrice + (currentPrice - previousPrice) * progress;
           send({ ...data, price: interpolated, emittedAt: new Date().toISOString(), source: 'CoinGecko', live: true });
         } catch {
-          if (currentPrice > 0) send({ price: currentPrice, change24h: 0, volume24h: 0, marketCap: 0, sparkline: [], sourceUpdatedAt: lastSourceAt, emittedAt: new Date().toISOString(), source: 'CoinGecko', live: false });
+          if (lastGood && currentPrice > 0) send({ ...lastGood, price: currentPrice, emittedAt: new Date().toISOString(), source: 'CoinGecko', live: false });
         }
       };
       await tick();
