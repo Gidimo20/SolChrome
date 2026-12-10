@@ -11,7 +11,7 @@ const MAX_BACKOFF_MS = 5 * 60_000;
 
 async function fetchSnapshot(): Promise<SolMarketSnapshot> {
   const url = coinGeckoUrl('/coins/markets?vs_currency=usd&ids=solana&price_change_percentage=1h%2C24h&sparkline=true');
-  const response = await fetch(url, { headers: coinGeckoHeaders(), cache: 'no-store', signal: AbortSignal.timeout(9000) });
+  const response = await fetch(url, { headers: coinGeckoHeaders(), next: { revalidate: 12 }, signal: AbortSignal.timeout(9000) });
   if (!response.ok) {
     if (response.status === 429) throw new Error('CoinGecko rate limit reached');
     throw new Error('CoinGecko market snapshot HTTP ' + response.status);
