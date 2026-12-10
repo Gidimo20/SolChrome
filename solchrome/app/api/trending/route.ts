@@ -5,8 +5,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 type Json = Record<string, any>;
 type TrendingAsset = { id:string; name:string; symbol:string; mint:string; image:string|null; priceUsd:number|null; change1hPct:number|null; change24hPct:number|null; volume24hUsd:number; marketCapUsd:number; liquidityUsd:number; poolAddress:string; dex:string; coingeckoId:string; source:'CoinGecko' };
-let cache:{coins:TrendingAsset[];fetchedAt:string;trendingIds:string[]}|null=null;
-let cacheAt=0; let pending:Promise<typeof cache>|null=null; let platformCache:Map<string,string>|null=null; let platformCacheAt=0; let failures=0; let retryAfter=0;
+type TrendingResult = { coins: TrendingAsset[]; fetchedAt: string; trendingIds: string[] };
+let cache: TrendingResult | null = null;
+let cacheAt = 0;
+let pending: Promise<TrendingResult> | null = null; let platformCache:Map<string,string>|null=null; let platformCacheAt=0; let failures=0; let retryAfter=0;
 async function cg(path:string){const response=await fetch(coinGeckoUrl(path),{headers:coinGeckoHeaders(),cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok){if(response.status===429){failures++;retryAfter=Date.now()+Math.min(300000,15000*(2**Math.min(failures-1,5)));}throw new Error('CoinGecko request failed with HTTP '+response.status);}failures=0;retryAfter=0;return response.json();}
 async function getPlatforms(){if(platformCache&&Date.now()-platformCacheAt<21600000)return platformCache;const rows=await cg('/coins/list?include_platform=true') as Json[];const map=new Map<string,string>();for(const row of rows){const address=String(row.platforms?.solana||'').trim();if(row.id&&address)map.set(String(row.id),address);}platformCache=map;platformCacheAt=Date.now();return map;}
 async function loadTrending(){
