@@ -53,3 +53,9 @@ function connect() {
 export function formatUsd(value: number, digits = 2) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: digits }).format(value);
 }
+
+export function refreshLiveSol() {
+  source?.close();
+  source = null;
+  connect();
+}
