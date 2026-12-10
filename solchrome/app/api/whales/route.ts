@@ -47,16 +47,29 @@ export async function GET() {
       catch { return { pool, trades: [] as WhaleTrade[] }; }
     }));
     const detected: Array<{ wallet: string; signature: string; tokenName: string; tokenSymbol: string; tokenAddress: string; usd: number; timestamp: string | null; venue: string }> = [];
+    const stableSymbols = new Set(['USDC','USDT','USDS','DAI','USDE','USDG','FDUSD','PYUSD']);
     for (const { pool, trades } of tradePages) {
-      const baseId = pool.relationships?.base_token?.data?.id || '', tokenAttr = includedById.get(baseId)?.attributes || {};
-      const tokenAddress = String(tokenAttr.address || baseId.split('_').slice(1).join('_') || '');
-      const tokenName = String(tokenAttr.name || tokenAttr.symbol || 'Solana token'), tokenSymbol = String(tokenAttr.symbol || 'TOKEN').toUpperCase();
-      const dexId = pool.relationships?.dex?.data?.id || '', venue = String(includedById.get(dexId)?.attributes?.name || dexId || 'Solana DEX');
+      const baseId = pool.relationships?.base_token?.data?.id || '';
+      const quoteId = pool.relationships?.quote_token?.data?.id || '';
+      const dexId = pool.relationships?.dex?.data?.id || '';
+      const venue = String(includedById.get(dexId)?.attributes?.name || dexId || 'Solana DEX');
+      const tokenFor = (id: string) => {
+        const attr = includedById.get(id)?.attributes || {};
+        return { address: String(attr.address || id.split('_').slice(1).join('_') || ''), name: String(attr.name || attr.symbol || 'Solana token'), symbol: String(attr.symbol || 'TOKEN').toUpperCase() };
+      };
       for (const trade of trades) {
         const attr = trade.attributes || {}, kind = String(attr.kind || '').toLowerCase(), usd = Number(attr.volume_in_usd || attr.volume_usd || 0);
         const wallet = String(attr.tx_from_address || attr.from_address || ''), signature = String(attr.tx_hash || attr.transaction_hash || trade.id || '');
-        if (kind !== 'buy' || usd < minimumUsd || !wallet || !signature) continue;
-        detected.push({ wallet, signature, tokenName, tokenSymbol, tokenAddress, usd, timestamp: attr.block_timestamp || attr.block_created_at || null, venue });
+        if ((kind !== 'buy' && kind !== 'sell') || usd < minimumUsd || !wallet || !signature) continue;
+        // GeckoTerminal classifies the trade relative to the pool's base token:
+        // buy = wallet acquired base; sell = wallet acquired quote.
+        const acquired = tokenFor(kind === 'buy' ? baseId : quoteId);
+        if (!acquired.address || stableSymbols.has(acquired.symbol)) continue;
+        const rawTimestamp = attr.block_timestamp || attr.block_created_at || null;
+        const timestamp = typeof rawTimestamp === 'number'
+          ? new Date(rawTimestamp * 1000).toISOString()
+          : rawTimestamp ? String(rawTimestamp) : null;
+        detected.push({ wallet, signature, tokenName: acquired.name, tokenSymbol: acquired.symbol, tokenAddress: acquired.address, usd, timestamp, venue });
       }
     }
     const unique = [...new Map(detected.map(item => [item.signature, item])).values()].sort((a,b) => b.usd-a.usd).slice(0,20);
