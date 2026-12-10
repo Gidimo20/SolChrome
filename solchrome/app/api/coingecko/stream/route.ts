@@ -4,16 +4,18 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-export async function GET() {
+export async function GET(request: Request) {
   const encoder = new TextEncoder();
   let stopped = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
   let previousPrice = 0;
   let currentPrice = 0;
   let transitionStarted = Date.now();
   let lastSourceAt = '';
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (payload: unknown) => { if (!stopped) controller.enqueue(encoder.encode('data: ' + JSON.stringify(payload) + '\n\n')); };
+      const send = (payload: unknown) => { if (!stopped) controller.enqueue(encoder.encode('data: ' + JSON.stringify(payload) + '\\n\\n')); };
       const tick = async () => {
         try {
           const data = await getSolMarketSnapshot();
@@ -27,18 +29,24 @@ export async function GET() {
           const interpolated = previousPrice + (currentPrice - previousPrice) * progress;
           send({ ...data, price: interpolated, emittedAt: new Date().toISOString(), source: 'CoinGecko', live: true });
         } catch {
-          // Keep last good server snapshot. The client also retains its last good value.
           if (currentPrice > 0) send({ price: currentPrice, change24h: 0, volume24h: 0, marketCap: 0, sparkline: [], sourceUpdatedAt: lastSourceAt, emittedAt: new Date().toISOString(), source: 'CoinGecko', live: false });
         }
       };
       await tick();
-      const timer = setInterval(tick, 1000);
-      const heartbeat = setInterval(() => { if (!stopped) controller.enqueue(encoder.encode(': keep-alive\n\n')); }, 15000);
-      const stop = () => { stopped = true; clearInterval(timer); clearInterval(heartbeat); try { controller.close(); } catch {} };
-      // The request signal is aborted when the browser closes the stream.
-      (globalThis as any).__solchromeStreamStop = stop;
+      if (stopped) return;
+      timer = setInterval(tick, 1000);
+      heartbeat = setInterval(() => { if (!stopped) controller.enqueue(encoder.encode(': keep-alive\\n\\n')); }, 15000);
     },
-    cancel() { stopped = true; },
+    cancel() {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      if (heartbeat) clearInterval(heartbeat);
+    },
   });
+  request.signal.addEventListener('abort', () => {
+    stopped = true;
+    if (timer) clearInterval(timer);
+    if (heartbeat) clearInterval(heartbeat);
+  }, { once: true });
   return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' } });
 }
