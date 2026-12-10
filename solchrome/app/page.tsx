@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { subscribeLiveSol, getLiveSolSnapshot, getLiveSolServerSnapshot, refreshLiveSol } from '@/lib/live-market-store';
 import MarketScanner from '@/components/MarketScanner';
 import AssetDiscovery from '@/components/AssetDiscovery';
@@ -137,6 +137,7 @@ export default function Home() {
             <article className="stat-card"><div className="stat-top"><span>LIVE STREAM</span><span className="stat-icon">◷</span></div><div className="stat-value">1 sec</div><div className="stat-foot"><span>Interpolated UI ticks</span><span>12s upstream cache</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
           </section>
+          {liveMarket?.sparkline?.length ? <section className="panel overview-sparkline"><div className="panel-head"><div><div className="eyebrow">LIVE PRICE TRACE</div><h2>SOL price sparkline</h2><p>CoinGecko 7-day sparkline, refreshed with the live market snapshot.</p></div><span className="chart-source">COINGECKO</span></div><svg viewBox="0 0 600 90" role="img" aria-label="SOL seven-day price sparkline" preserveAspectRatio="none"><polyline points={liveMarket.sparkline.map((value,index)=>{const min=Math.min(...liveMarket.sparkline);const max=Math.max(...liveMarket.sparkline);const x=(index/(liveMarket.sparkline.length-1))*600;const y=82-((value-min)/(max-min||1))*72;return x.toFixed(1)+','+y.toFixed(1);}).join(' ')} fill="none" stroke="#a8f36a" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></section> : null}
           <SolChart />
           <TrendingTokens coins={trending} message={trendingMessage} refreshing={trendingRefreshing} onRefresh={() => refreshTrending(true)} />
           <ApiStatus />
