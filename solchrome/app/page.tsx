@@ -90,7 +90,7 @@ export default function Home() {
     refreshWhales(); refreshTrending();
     const clockTimer = setInterval(() => setClock(Date.now()), 1000);
     const whaleTimer = setInterval(refreshWhales, 15000);
-    const trendingTimer = setInterval(refreshTrending, 12000);
+    const trendingTimer = setInterval(refreshTrending, 1000);
     return () => { clearInterval(clockTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
   }, []);
 
