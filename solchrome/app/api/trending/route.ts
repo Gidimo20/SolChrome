@@ -1,72 +1,24 @@
 import { NextResponse } from 'next/server';
-import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
+import { getCoinGeckoTrending } from '@/lib/coingecko';
 
-export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-type Resource = { id?: string; type?: string; attributes?: Record<string, any>; relationships?: Record<string, { data?: { id?: string; type?: string } }> };
-type TrendingAsset = {
-  id: string; name: string; symbol: string; mint: string; image?: string | null;
-  priceUsd: number | null; change24hPct: number | null; liquidityUsd: number;
-  volume24hUsd: number; poolAddress: string; dex: string; coingeckoId?: string | null;
-};
-
-async function coinGeckoJson(path: string) {
-  const response = await fetch(coinGeckoUrl(path), {
-    headers: coinGeckoHeaders(), cache: 'no-store', signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) throw new Error(`CoinGecko Solana trending pools returned HTTP ${response.status}.`);
-  return response.json();
-}
-
-const stableSymbols = new Set(['USDC','USDT','USDS','DAI','USDE','USDG','FDUSD','PYUSD']);
 
 export async function GET(request: Request) {
   const forceRefresh = new URL(request.url).searchParams.get('refresh') === '1';
   try {
-    const data = await coinGeckoJson('/onchain/networks/solana/trending_pools?include=base_token,quote_token,dex&page=1');
-    const included: Resource[] = Array.isArray(data.included) ? data.included : [];
-    const includedById = new Map(included.map(item => [item.id || '', item]));
-    const assets = new Map<string, TrendingAsset>();
-    for (const pool of (Array.isArray(data.data) ? data.data : []) as Resource[]) {
-      const attr = pool.attributes || {};
-      const liquidity = Number(attr.reserve_in_usd || 0);
-      const volume = Number(attr.volume_usd?.h24 || 0);
-      if (!Number.isFinite(liquidity) || liquidity < 1_000_000) continue;
-      const baseId = pool.relationships?.base_token?.data?.id || '';
-      const quoteId = pool.relationships?.quote_token?.data?.id || '';
-      const dexId = pool.relationships?.dex?.data?.id || '';
-      const poolAddress = String(attr.address || pool.id?.split('_').slice(1).join('_') || '');
-      const dex = includedById.get(dexId)?.attributes?.name || dexId || 'Solana DEX';
-      for (const tokenId of [baseId, quoteId]) {
-        const token = includedById.get(tokenId);
-        const tokenAttr = token?.attributes || {};
-        const mint = String(tokenAttr.address || tokenId.split('_').slice(1).join('_') || '');
-        const symbol = String(tokenAttr.symbol || '').toUpperCase();
-        if (!mint || (stableSymbols.has(symbol) && tokenId === quoteId)) continue;
-        const isBase = tokenId === baseId;
-        const price = Number(isBase ? attr.base_token_price_usd : attr.quote_token_price_usd);
-        const change = Number(attr.price_change_percentage?.h24);
-        const candidate: TrendingAsset = {
-          id: mint, name: String(tokenAttr.name || symbol || 'Solana token'),
-          symbol: symbol || 'TOKEN', mint, image: tokenAttr.image_url || null,
-          priceUsd: Number.isFinite(price) && price > 0 ? price : null,
-          change24hPct: Number.isFinite(change) ? change : null,
-          liquidityUsd: liquidity, volume24hUsd: Number.isFinite(volume) ? volume : 0,
-          poolAddress, dex: String(dex), coingeckoId: tokenAttr.coingecko_coin_id || null,
-        };
-        const previous = assets.get(mint);
-        if (!previous || candidate.liquidityUsd > previous.liquidityUsd) assets.set(mint, candidate);
-      }
-    }
-    const coins = [...assets.values()].sort((a,b) => b.liquidityUsd - a.liquidityUsd).slice(0, 20);
-    return NextResponse.json({
-      coins, network: 'solana', source: 'CoinGecko Onchain API / GeckoTerminal',
-      fetchedAt: new Date().toISOString(),
-      filters: { minPoolLiquidityUsd: 1_000_000, chain: 'Solana' },
-      message: coins.length ? '' : 'No trending Solana assets with a pool of at least $1M were returned.',
-    }, { headers: { 'Cache-Control': forceRefresh ? 'no-store' : 'public, s-maxage=30, stale-while-revalidate=60' } });
+    const coins = await getCoinGeckoTrending(forceRefresh);
+    return NextResponse.json(
+      { coins },
+      {
+        headers: {
+          'Cache-Control': forceRefresh ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=120',
+        },
+      },
+    );
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Solana trending feed unavailable' }, { status: 502 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Trending feed unavailable' },
+      { status: 502 },
+    );
   }
 }

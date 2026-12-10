@@ -51,7 +51,7 @@ export async function GET() {
   if (!supabaseConfig()) return setupResponse();
   try {
     const [messageResponse, reactionResponse] = await Promise.all([
-      supabaseFetch('chat_messages?select=id,author_name,author_role,content,tags,created_at&author_role=eq.member&order=created_at.desc&limit=100'),
+      supabaseFetch('chat_messages?select=id,author_name,author_role,content,tags,created_at&order=created_at.desc&limit=100'),
       supabaseFetch('chat_reactions?select=message_id,reaction'),
     ]);
     await assertSupabaseResponse(messageResponse, 'Could not load shared chat');
