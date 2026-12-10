@@ -53,8 +53,8 @@ For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. No news-bot
 ### Market overview and SOL price
 
 - SOL/USD reference price comes from CoinGecko.
-- The browser polls the price endpoint every **1 second** and the server coalesces overlapping requests.
-- This is a one-second UI polling interval, not a guarantee that CoinGecko publishes a new market tick every second. CoinGecko REST cache/update cadence depends on endpoint and plan; use CoinGecko WebSocket access for true streaming updates.
+- The browser polls the price endpoint every **60 seconds**. The backend coalesces overlapping requests and caches the upstream price for the same interval.
+- This automatic one-minute refresh is not a guarantee that CoinGecko publishes a new market tick every minute. CoinGecko REST cache/update cadence depends on endpoint and plan; use CoinGecko WebSocket access for true streaming updates.
 - CoinGecko Pro credentials use `https://pro-api.coingecko.com/api/v3` and the `x-cg-pro-api-key` header. Demo credentials use `https://api.coingecko.com/api/v3` and `x-cg-demo-api-key`.
 
 ### Trending Solana assets

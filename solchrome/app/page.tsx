@@ -23,13 +23,13 @@ const dashboardViews: { id: DashboardView; icon: string }[] = [
   { id: 'CA Scanner', icon: '⬡' },
   { id: 'Community', icon: '◌' },
 ];
+const priceRefreshSeconds = 60;
 const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
 
 export default function Home() {
   const [solPrice, setSolPrice] = useState(0);
   const [priceSource, setPriceSource] = useState('Connecting');
   const [lastUpdated, setLastUpdated] = useState('Waiting for data');
-  const [refreshing, setRefreshing] = useState(false);
   const priceRequestInFlight = useRef(false);
   const [activeTab, setActiveTab] = useState<DashboardView>('Overview');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -65,7 +65,6 @@ export default function Home() {
   async function refreshPrices() {
     if (priceRequestInFlight.current) return;
     priceRequestInFlight.current = true;
-    setRefreshing(true);
     try {
       const r = await fetch('/api/price', { cache: 'no-store' });
       const data: PriceResponse = await r.json();
@@ -76,7 +75,7 @@ export default function Home() {
     } catch (e) {
       setPriceSource('Unavailable');
       setLastUpdated(e instanceof Error ? e.message : 'Could not load price');
-    } finally { setRefreshing(false); priceRequestInFlight.current = false; }
+    } finally { priceRequestInFlight.current = false; }
   }
 
   async function refreshWhales() {
@@ -107,7 +106,7 @@ export default function Home() {
 
   useEffect(() => {
     refreshPrices(); refreshWhales(); refreshTrending();
-    const priceTimer = setInterval(refreshPrices, 1000);
+    const priceTimer = setInterval(refreshPrices, priceRefreshSeconds * 1000);
     const whaleTimer = setInterval(refreshWhales, 60000);
     const trendingTimer = setInterval(refreshTrending, 300000);
     return () => { clearInterval(priceTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
@@ -145,11 +144,11 @@ export default function Home() {
       <div className="content">
         {activeTab === 'Overview' && <>
           <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
-          <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div><button className="refresh-btn" onClick={refreshPrices} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh data'}</button></div>
+          <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div></div>
           <section className="stats-grid">
             <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>Checked {lastUpdated}</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">1 sec</div><div className="stat-foot"><span>UI polling interval</span><span>CoinGecko source</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>PRICE REFRESH</span><span className="stat-icon">◷</span></div><div className="stat-value">{priceRefreshSeconds} sec</div><div className="stat-foot"><span>Automatic refresh</span><span>CoinGecko source</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
           </section>
           <SolChart />

@@ -23,7 +23,7 @@ The application is designed for research and market monitoring. It does not prom
 | **DEX comparison and spread scanner** | Compare indexed Solana DEX pools and show indicative spot-price differences. |
 | **Whale alerts** | Identify indexed Solana pool buys of at least $100,000 and enrich buyer wallets with Helius identity labels where available. |
 | **Token safety** | Display available RugCheck risk indicators and authority information. |
-| **Market overview and community** | Show Solana-only trending pool assets, one-second SOL price polling, and member-only shared chat when configured. |
+| **Market overview and community** | Show Solana-only trending pool assets, one-minute automatic SOL price refresh, and member-only shared chat when configured. |
 | **Contract address scanner** | Keep the Tools workspace focused on scanning Solana token mints with RugCheck risk indicators. |
 
 ## Data providers and responsibilities
