@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { subscribeLiveSol, getLiveSolSnapshot, getLiveSolServerSnapshot, refreshLiveSol } from '@/lib/live-market-store';
 import MarketScanner from '@/components/MarketScanner';
 import AssetDiscovery from '@/components/AssetDiscovery';
 import SolanaTokenSearch from '@/components/SolanaTokenSearch';
@@ -12,7 +13,6 @@ import CommunityChat from '@/components/CommunityChat';
 import TrendingTokens, { type TrendingCoin } from '@/components/TrendingTokens';
 
 
-type PriceResponse = { price?: number; source?: string; error?: string };
 type WhaleAlert = { wallet: string; label: string; walletTags: string[]; walletType?: string; signature: string; type: string; direction: string; tokenName: string; tokenSymbol: string; tokenAddress: string; solAmount: number; estimatedUsd: number; timestamp: string | null; description: string; venue?: string };
 type TrendingResponse = { coins?: TrendingCoin[]; error?: string };
 type DashboardView = 'Overview' | 'Markets' | 'Alerts' | 'CA Scanner' | 'Community';
@@ -27,10 +27,11 @@ const priceRefreshSeconds = 1;
 const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
 
 export default function Home() {
-  const [solPrice, setSolPrice] = useState(0);
-  const [priceSource, setPriceSource] = useState('Connecting');
-  const [lastUpdated, setLastUpdated] = useState('Waiting for data');
-  const priceRequestInFlight = useRef(false);
+  const liveMarket = useSyncExternalStore(subscribeLiveSol, getLiveSolSnapshot, getLiveSolServerSnapshot);
+  const [clock, setClock] = useState(Date.now());
+  const solPrice = liveMarket?.price || 0;
+  const priceSource = liveMarket?.live ? 'CoinGecko stream' : liveMarket ? 'Reconnecting' : 'Connecting';
+  const lastUpdated = liveMarket?.emittedAt ? Math.max(0, Math.floor((clock - new Date(liveMarket.emittedAt).getTime()) / 1000)) + 's ago' : 'Waiting for data';
   const [activeTab, setActiveTab] = useState<DashboardView>('Overview');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
@@ -62,21 +63,7 @@ export default function Home() {
   const [trendingMessage, setTrendingMessage] = useState('Loading trending markets…');
   const [trendingRefreshing, setTrendingRefreshing] = useState(false);
 
-  async function refreshPrices() {
-    if (priceRequestInFlight.current) return;
-    priceRequestInFlight.current = true;
-    try {
-      const r = await fetch('/api/price', { cache: 'no-store' });
-      const data: PriceResponse = await r.json();
-      if (!r.ok || !data.price) throw new Error(data.error || 'Price feed unavailable');
-      setSolPrice(data.price);
-      setPriceSource(data.source || 'Live feed');
-      setLastUpdated(new Date().toLocaleTimeString());
-    } catch (e) {
-      setPriceSource('Unavailable');
-      setLastUpdated(e instanceof Error ? e.message : 'Could not load price');
-    } finally { priceRequestInFlight.current = false; }
-  }
+  function refreshPrices() { refreshLiveSol(); }
 
   async function refreshWhales() {
     try {
@@ -105,14 +92,14 @@ export default function Home() {
   }
 
   useEffect(() => {
-    refreshPrices(); refreshWhales(); refreshTrending();
-    const priceTimer = setInterval(refreshPrices, priceRefreshSeconds * 1000);
-    const whaleTimer = setInterval(refreshWhales, 60000);
-    const trendingTimer = setInterval(refreshTrending, 300000);
-    return () => { clearInterval(priceTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
+    refreshWhales(); refreshTrending();
+    const clockTimer = setInterval(() => setClock(Date.now()), 1000);
+    const whaleTimer = setInterval(refreshWhales, 15000);
+    const trendingTimer = setInterval(refreshTrending, 1000);
+    return () => { clearInterval(clockTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
   }, []);
 
-  const priceLabel = solPrice ? money(solPrice) : 'Loading…';
+  const priceLabel = solPrice ? money(solPrice) : 'Connecting…';
 
   function selectAssetMint(value: string) {
     setSelectedMarketMint(value);
@@ -140,16 +127,20 @@ export default function Home() {
       <div className="sidebar-bottom"><div className="network-dot"/> Solana Mainnet <span className="online">●</span><p>Built for traders who value clarity.</p><span className="version">SOLCHROME · EARLY ACCESS</span></div>
     </aside>
     <section className="main-area" id="top">
-      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><span className="live-indicator"><i/> LIVE DATA</span></div></header>
+      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><span className="live-indicator"><i/> LIVE DATA · 1S STREAM</span></div></header>
       <div className="content">
         {activeTab === 'Overview' && <>
           <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
           <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div></div>
           <section className="stats-grid !grid-cols-3 max-[1050px]:!grid-cols-2">
-            <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>Checked {lastUpdated}</span></div></article>
+            <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● LIVE · {priceSource}</span><span>Updated {lastUpdated}</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>SOL 24H CHANGE</span><span className="stat-icon">↕</span></div><div className="stat-value">{liveMarket ? (liveMarket.change24h>=0?'+':'')+liveMarket.change24h.toFixed(2)+'%' : '—'}</div><div className="stat-foot"><span>CoinGecko market data</span><span>24 hours</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>SOL 24H VOLUME</span><span className="stat-icon">◷</span></div><div className="stat-value small-value">{liveMarket ? money(liveMarket.volume24h) : '—'}</div><div className="stat-foot"><span>USD volume</span><span>CoinGecko</span></div></article>
+            <article className="stat-card"><div className="stat-top"><span>SOL MARKET CAP</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{liveMarket ? money(liveMarket.marketCap) : '—'}</div><div className="stat-foot"><span>Market capitalization</span><span>CoinGecko</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
             <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
           </section>
+          {liveMarket?.sparkline?.length ? <section className="panel overview-sparkline"><div className="panel-head"><div><div className="eyebrow">LIVE PRICE TRACE</div><h2>SOL price sparkline</h2><p>CoinGecko 7-day sparkline, refreshed with the live market snapshot.</p></div><span className="chart-source">COINGECKO</span></div><svg viewBox="0 0 600 90" role="img" aria-label="SOL seven-day price sparkline" preserveAspectRatio="none"><polyline points={liveMarket.sparkline.map((value,index)=>{const min=Math.min(...liveMarket.sparkline);const max=Math.max(...liveMarket.sparkline);const x=(index/(liveMarket.sparkline.length-1))*600;const y=82-((value-min)/(max-min||1))*72;return x.toFixed(1)+','+y.toFixed(1);}).join(' ')} fill="none" stroke="#a8f36a" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></section> : null}
           <SolChart />
           <TrendingTokens coins={trending} message={trendingMessage} refreshing={trendingRefreshing} onRefresh={() => refreshTrending(true)} />
           <ApiStatus />
