@@ -24,7 +24,7 @@ export async function GET() {
   const minimumUsd = Number.isFinite(configured) ? Math.max(100000, configured) : 100000;
   const heliusKey = process.env.HELIUS_API_KEY;
   try {
-    const poolData = await cg('/onchain/networks/solana/pools/megafilter?sort=h24_volume_usd_desc&page=1&include=base_token,quote_token,dex');
+    const poolData = await cg('/onchain/pools/megafilter?networks=solana&reserve_in_usd_min=5000000&sort=h24_volume_usd_desc&page=1&include=base_token,quote_token,dex');
     const pools: Resource[] = Array.isArray(poolData.data) ? poolData.data : [];
     const included: Resource[] = Array.isArray(poolData.included) ? poolData.included : [];
     const includedById = new Map(included.map(item => [item.id || '', item]));
