@@ -31,7 +31,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
   const [minimumVolume, setMinimumVolume] = useState('10000');
   const [minimumNetProfit, setMinimumNetProfit] = useState('1');
   const [tradeSize, setTradeSize] = useState('1000');
-  const [intervalSeconds, setIntervalSeconds] = useState('300');
+  const [intervalSeconds, setIntervalSeconds] = useState('1');
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('Discovering eligible Solana assets…');
@@ -195,7 +195,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
       <label>TRADE SIZE (USD)<input type="number" min="10" max="100000" value={tradeSize} onChange={event => setTradeSize(event.target.value)} /></label>
       <label>MIN NET PROFIT (USD)<input type="number" min="0" max="100000" step="0.1" value={minimumNetProfit} onChange={event => setMinimumNetProfit(event.target.value)} /></label>
       <label>SCAN INTERVAL<select value={intervalSeconds} onChange={event => setIntervalSeconds(event.target.value)}>
-        <option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option>
+        <option value="1">1 second</option><option value="5">5 seconds</option><option value="15">15 seconds</option>
       </select></label>
     </div>
     <div className="market-radar-actions">
