@@ -39,13 +39,18 @@ async function getPlatforms() {
   return map;
 }
 async function loadTrending() {
-  const [trendingData, marketsData, platforms, poolData] = await Promise.all([
+  const [trendingData, categoryMarkets, platforms, poolData] = await Promise.all([
     cg('/search/trending'),
     cg('/coins/markets?vs_currency=usd&category=solana-ecosystem&order=volume_desc&per_page=100&page=1&sparkline=false&price_change_percentage=1h%2C24h'),
     getPlatforms(),
     cg('/onchain/networks/solana/trending_pools?include=base_token,quote_token,dex&page=1'),
   ]);
   const trendingIds = (trendingData.coins || []).map((entry:Json)=>String(entry.item?.id || '')).filter(Boolean);
+  const trendingMarkets = trendingIds.length
+    ? await cg('/coins/markets?vs_currency=usd&ids=' + encodeURIComponent(trendingIds.join(',')) + '&sparkline=false&price_change_percentage=1h%2C24h')
+    : [];
+  const marketRows = new Map<string,Json>();
+  for (const row of [...(Array.isArray(categoryMarkets)?categoryMarkets:[]), ...(Array.isArray(trendingMarkets)?trendingMarkets:[])]) marketRows.set(String(row.id),row);
   const included:Json[] = Array.isArray(poolData.included) ? poolData.included : [];
   const byId = new Map(included.map((item:Json)=>[String(item.id || ''),item]));
   const liquidityByMint = new Map<string,{liquidity:number;pool:string;dex:string}>();
@@ -64,7 +69,7 @@ async function loadTrending() {
     }
   }
   const coins:TrendingAsset[] = [];
-  for (const row of marketsData as Json[]) {
+  for (const row of marketRows.values()) {
     const id = String(row.id || '');
     const mint = platforms.get(id) || '';
     const pool = liquidityByMint.get(mint);
