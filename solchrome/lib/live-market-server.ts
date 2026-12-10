@@ -13,10 +13,7 @@ async function fetchSnapshot(): Promise<SolMarketSnapshot> {
   const url = coinGeckoUrl('/coins/markets?vs_currency=usd&ids=solana&price_change_percentage=1h%2C24h&sparkline=true');
   const response = await fetch(url, { headers: coinGeckoHeaders(), cache: 'no-store', signal: AbortSignal.timeout(9000) });
   if (!response.ok) {
-    if (response.status === 429) {
-      failures += 1;
-      retryAfter = Date.now() + Math.min(MAX_BACKOFF_MS, 15_000 * (2 ** Math.min(failures - 1, 5)));
-    }
+    if (response.status === 429) throw new Error('CoinGecko rate limit reached');
     throw new Error('CoinGecko market snapshot HTTP ' + response.status);
   }
   const rows = await response.json();
@@ -38,7 +35,12 @@ export async function getSolMarketSnapshot(): Promise<SolMarketSnapshot> {
   const now = Date.now();
   if (cached && now - lastFetch < FRESH_MS) return cached;
   if (cached && now < retryAfter) return cached;
-  if (!pending) pending = fetchSnapshot().then(value => { cached = value; lastFetch = Date.now(); return value; })
-    .catch(error => { if (cached) return cached; throw error; }).finally(() => { pending = null; });
+  if (!pending) pending = fetchSnapshot().then(value => { cached = value; lastFetch = Date.now(); failures = 0; retryAfter = 0; return value; })
+    .catch(error => {
+      failures += 1;
+      retryAfter = Date.now() + Math.min(MAX_BACKOFF_MS, 12000 * (2 ** Math.min(failures - 1, 5)));
+      if (cached) return cached;
+      throw error;
+    }).finally(() => { pending = null; });
   return pending;
 }
