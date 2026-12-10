@@ -15,12 +15,12 @@ import TrendingTokens, { type TrendingCoin } from '@/components/TrendingTokens';
 type PriceResponse = { price?: number; source?: string; error?: string };
 type WhaleAlert = { wallet: string; label: string; walletTags: string[]; walletType?: string; signature: string; type: string; direction: string; tokenName: string; tokenSymbol: string; tokenAddress: string; solAmount: number; estimatedUsd: number; timestamp: string | null; description: string; venue?: string };
 type TrendingResponse = { coins?: TrendingCoin[]; error?: string };
-type DashboardView = 'Overview' | 'Markets' | 'Alerts' | 'Tools' | 'Community';
+type DashboardView = 'Overview' | 'Markets' | 'Alerts' | 'CA Scanner' | 'Community';
 const dashboardViews: { id: DashboardView; icon: string }[] = [
   { id: 'Overview', icon: '◫' },
   { id: 'Markets', icon: '⇄' },
   { id: 'Alerts', icon: '◉' },
-  { id: 'Tools', icon: '⬡' },
+  { id: 'CA Scanner', icon: '⬡' },
   { id: 'Community', icon: '◌' },
 ];
 const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
@@ -55,6 +55,8 @@ export default function Home() {
   const [riskError, setRiskError] = useState('');
   const [whales, setWhales] = useState<WhaleAlert[]>([]);
   const [whaleMessage, setWhaleMessage] = useState('Loading Solana pool trades and wallet labels…');
+  const [whaleError, setWhaleError] = useState('');
+  const [whalePartial, setWhalePartial] = useState(false);
   const [whaleThreshold, setWhaleThreshold] = useState(100000);
   const [trending, setTrending] = useState<TrendingCoin[]>([]);
   const [trendingMessage, setTrendingMessage] = useState('Loading trending markets…');
@@ -82,8 +84,11 @@ export default function Home() {
       const r = await fetch('/api/whales', { cache: 'no-store' });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Whale feed unavailable');
-      setWhales(d.alerts || []); setWhaleMessage(d.message || ''); setWhaleThreshold(d.thresholdUsd || 100000);
-    } catch { setWhaleMessage('Unable to load CoinGecko Solana trade activity.'); }
+      setWhales(d.alerts || []); setWhaleMessage(d.message || ''); setWhaleThreshold(d.thresholdUsd || 100000); setWhalePartial(Number(d.failedTradeFeeds) > 0); setWhaleError('');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to load CoinGecko Solana trade activity.';
+      setWhaleMessage(message); setWhaleError(message); setWhalePartial(false);
+    }
   }
 
   async function refreshTrending(forceRefresh = false) {
@@ -163,9 +168,9 @@ export default function Home() {
 
         {activeTab === 'Alerts' && <>
           <div className="view-heading"><div className="eyebrow">ON-CHAIN MONITORING</div><h1>Whale alerts</h1><p>Recent large Solana token purchases identified from on-chain pool trades.</p></div>
-          <article className="panel whale-panel" id="whales"><div className="panel-head"><div><div className="eyebrow">SOLANA BUY-SIDE WHALE MONITOR</div><h2>Large token purchases</h2><p>On-chain buys of at least $100,000 across monitored high-liquidity Solana pools.</p></div><span className="module-letter purple">◎</span></div>{whales.length ? <><div className="alert-meta">Buy threshold {money(whaleThreshold)} · CoinGecko Onchain trades + Helius wallet enrichment</div><div className="alert-list">{whales.slice(0,12).map((w,i)=><div className="alert-row whale-buy-row" key={w.signature || i}><span className="alert-avatar">◎</span><span><strong>{w.label} · Bought {w.tokenSymbol || w.tokenName}</strong><small>{w.tokenName} · {w.walletType || 'Wallet'}{w.walletTags.length ? ' · '+w.walletTags.slice(0,3).join(', ') : ''}</small><small><a href={'https://solscan.io/account/'+w.wallet} target="_blank" rel="noreferrer">Wallet ↗</a> · <a href={'https://solscan.io/tx/'+w.signature} target="_blank" rel="noreferrer">Transaction ↗</a> · {w.timestamp ? new Date(w.timestamp).toLocaleString() : 'Recent'}</small></span><b>{money(w.estimatedUsd)}</b></div>)}</div></> : <div className="empty-state compact"><div className="empty-icon">◉</div><strong>No $100K+ purchases found in the latest monitored pools</strong><p>{whaleMessage}</p></div>}</article>
+          <article className="panel whale-panel" id="whales"><div className="panel-head"><div><div className="eyebrow">SOLANA BUY-SIDE WHALE MONITOR</div><h2>Large token purchases</h2><p>On-chain buys of at least $100,000 across monitored high-liquidity Solana pools.</p></div><span className="module-letter purple">◎</span></div>{whaleError && <p className="error-text">{whaleError}</p>}{whales.length ? <><div className="alert-meta">Buy threshold {money(whaleThreshold)} · CoinGecko Onchain trades + Helius wallet enrichment · {whaleMessage}</div><div className="alert-list">{whales.slice(0,12).map(w=><div className="alert-row whale-buy-row" key={w.signature + ':' + w.tokenAddress}><span className="alert-avatar">◎</span><span><strong>{w.label} · Bought {w.tokenSymbol || w.tokenName}</strong><small>{w.tokenName} · {w.walletType || 'Wallet'}{w.walletTags.length ? ' · '+w.walletTags.slice(0,3).join(', ') : ''}</small><small><a href={'https://solscan.io/account/'+w.wallet} target="_blank" rel="noreferrer">Wallet ↗</a> · <a href={'https://solscan.io/tx/'+w.signature} target="_blank" rel="noreferrer">Transaction ↗</a> · {w.timestamp ? new Date(w.timestamp).toLocaleString() : 'Recent'}</small></span><b>{money(w.estimatedUsd)}</b></div>)}</div></> : <div className="empty-state compact"><div className="empty-icon">◉</div><strong>{whaleError ? 'Whale feed unavailable' : whalePartial ? 'Partial whale scan' : 'No $100K+ purchases found in the latest monitored pools'}</strong><p>{whaleMessage}</p></div>}</article>
         </>}
-        {activeTab === 'Tools' && <>
+        {activeTab === 'CA Scanner' && <>
           <div className="view-heading"><div className="eyebrow">TOKEN RESEARCH TOOL</div><h1>Contract address scanner</h1><p>Paste a Solana token mint to inspect its risk signals before researching or interacting with it.</p></div>
           <section className="tools-grid">
             <article className="panel" id="safety"><div className="panel-head"><div><div className="eyebrow">SOLANA CA SCANNER</div><h2>Token contract scanner</h2><p>Inspect a token by its Solana contract address (mint).</p></div><span className="tool-icon">⬡</span></div><form className="inline-form" onSubmit={checkRisk}><input value={mint} onChange={e=>setMint(e.target.value)} placeholder="Paste token mint address" required/><button disabled={riskLoading}>{riskLoading ? 'Checking…' : 'Scan contract'}</button></form>{riskError && <p className="error-text">{riskError}</p>}{risk && <RiskReport report={risk} />}<p className="fine-print">Risk indicators are informational and do not guarantee that a token is safe.</p></article>

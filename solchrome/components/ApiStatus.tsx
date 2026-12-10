@@ -8,12 +8,11 @@ type Health = { status?: string; timestamp?: string; providers?: Record<string, 
 const labels: Record<string,string> = {
   coinGecko: 'CoinGecko primary market data',
   binanceNetworkVerification: 'Binance Solana network checks',
-  helius: 'Helius wallet monitoring',
-  jupiterExecution: 'Jupiter swap execution',
+  helius: 'Helius wallet identity enrichment',
+  jupiterRouteQuotes: 'Jupiter DEX↔CEX route estimates',
   dexScreener: 'DexScreener DEX pool index',
   rugCheck: 'RugCheck token reports',
   sharedChat: 'Supabase shared chat',
-  newsBot: 'CoinGecko and RSS news bot',
 };
 
 export default function ApiStatus() {

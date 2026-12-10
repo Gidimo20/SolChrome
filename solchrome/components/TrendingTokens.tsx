@@ -4,7 +4,7 @@ const money = (value: number | null) => value === null || !Number.isFinite(value
 const compact = (value: number) => value >= 1_000_000 ? '$' + (value/1_000_000).toFixed(2) + 'm' : '$' + (value/1_000).toFixed(0) + 'k';
 export default function TrendingTokens({ coins, message, refreshing = false, onRefresh }: TrendingTokensProps) {
   return <section className="panel trending-panel">
-    <div className="panel-head"><div><div className="eyebrow">SOLANA ON-CHAIN DISCOVERY</div><h2>Trending Solana assets</h2><p>Only assets with Solana pools are shown. Wrapped and multichain assets qualify when they have a deep Solana pool.</p></div>
+    <div className="panel-head"><div><div className="eyebrow">SOLANA ON-CHAIN DISCOVERY</div><h2>Trending Solana assets</h2><p>Multichain assets appear only when they have a Solana mint and pool. Known wrapped assets require a matching CoinGecko ID and at least $5m in Solana pool liquidity.</p></div>
       <button type="button" className="refresh-btn" onClick={onRefresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh'}</button></div>
     {coins.length ? <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[720px] border-collapse text-left">
       <thead><tr className="border-b border-[#263038] font-mono text-[9px] uppercase tracking-[0.08em] text-[#829098]"><th className="px-3 py-3 font-normal">#</th><th className="px-3 py-3 font-normal">Asset / Solana mint</th><th className="px-3 py-3 text-right font-normal">Price</th><th className="px-3 py-3 text-right font-normal">24h</th><th className="px-3 py-3 text-right font-normal">Pool liquidity</th><th className="px-3 py-3 text-right font-normal">24h volume</th><th className="px-3 py-3 text-right font-normal">DEX</th></tr></thead>

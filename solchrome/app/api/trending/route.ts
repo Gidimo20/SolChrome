@@ -13,7 +13,17 @@ async function coinGeckoJson(path: string) {
   return response.json();
 }
 const stableSymbols = new Set(['USDC','USDT','USDS','DAI','USDE','USDG','FDUSD','PYUSD']);
-const wrappedSymbols = new Set(['SOL','WSOL','WETH','WBTC','WBNB','WAVAX','WMATIC','WFTM','WLINK','WNEAR','WADA']);
+const wrappedCoinIdsBySymbol: Record<string, Set<string>> = {
+  WETH: new Set(['weth']),
+  WBTC: new Set(['wrapped-bitcoin']),
+  WBNB: new Set(['binancecoin']),
+  WAVAX: new Set(['avalanche-2']),
+  WMATIC: new Set(['matic-network']),
+  WFTM: new Set(['fantom']),
+  WLINK: new Set(['chainlink']),
+  WNEAR: new Set(['near']),
+  WADA: new Set(['cardano']),
+};
 
 export async function GET(request: Request) {
   const forceRefresh = new URL(request.url).searchParams.get('refresh') === '1';
@@ -31,24 +41,27 @@ export async function GET(request: Request) {
       const poolAddress = String(attr.address || pool.id?.split('_').slice(1).join('_') || '');
       const dex = includedById.get(dexId)?.attributes?.name || dexId || 'Solana DEX';
       for (const tokenId of [baseId, quoteId]) {
+        if (!tokenId.startsWith('solana_')) continue;
         const tokenAttr = includedById.get(tokenId)?.attributes || {};
         const mint = String(tokenAttr.address || tokenId.split('_').slice(1).join('_') || '');
         const symbol = String(tokenAttr.symbol || '').toUpperCase();
-        if (!mint || (stableSymbols.has(symbol) && tokenId === quoteId)) continue;
-        if (wrappedSymbols.has(symbol) && liquidity < 5_000_000) continue;
+        const coingeckoId = String(tokenAttr.coingecko_coin_id || '');
+        if (!mint || stableSymbols.has(symbol)) continue;
+        const verifiedWrappedCoinIds = wrappedCoinIdsBySymbol[symbol];
+        if (verifiedWrappedCoinIds && (!verifiedWrappedCoinIds.has(coingeckoId) || liquidity < 5_000_000)) continue;
         const isBase = tokenId === baseId, price = Number(isBase ? attr.base_token_price_usd : attr.quote_token_price_usd);
         const change = isBase && attr.price_change_percentage?.h24 != null ? Number(attr.price_change_percentage.h24) : Number.NaN;
         const candidate: TrendingAsset = { id: mint, name: String(tokenAttr.name || symbol || 'Solana token'), symbol: symbol || 'TOKEN', mint,
           image: tokenAttr.image_url || null, priceUsd: Number.isFinite(price) && price > 0 ? price : null,
           change24hPct: Number.isFinite(change) ? change : null, liquidityUsd: liquidity,
-          volume24hUsd: Number.isFinite(volume) ? volume : 0, poolAddress, dex: String(dex), coingeckoId: tokenAttr.coingecko_coin_id || null };
+          volume24hUsd: Number.isFinite(volume) ? volume : 0, poolAddress, dex: String(dex), coingeckoId: coingeckoId || null };
         const previous = assets.get(mint);
         if (!previous || candidate.liquidityUsd > previous.liquidityUsd) assets.set(mint, candidate);
       }
     }
-    const coins = [...assets.values()].sort((a,b) => b.liquidityUsd-a.liquidityUsd).slice(0,20);
+    const coins = [...assets.values()].slice(0,20);
     return NextResponse.json({ coins, network: 'solana', source: 'CoinGecko Onchain API / GeckoTerminal', fetchedAt: new Date().toISOString(),
-      filters: { minPoolLiquidityUsd: 1_000_000, minWrappedPoolLiquidityUsd: 5_000_000, chain: 'Solana' }, message: coins.length ? '' : 'No trending Solana assets with a pool of at least $1M were returned.' },
+      filters: { minPoolLiquidityUsd: 1_000_000, minWrappedPoolLiquidityUsd: 5_000_000, verifiedWrappedAssets: Object.fromEntries(Object.entries(wrappedCoinIdsBySymbol).map(([symbol, ids]) => [symbol, [...ids]])), chain: 'Solana' }, message: coins.length ? '' : 'No trending Solana assets with a pool of at least $1M were returned.' },
       { headers: { 'Cache-Control': forceRefresh ? 'no-store' : 'public, s-maxage=30, stale-while-revalidate=60' } });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Solana trending feed unavailable' }, { status: 502 }); }
 }

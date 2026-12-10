@@ -39,8 +39,6 @@ create policy "chat read"
   using (true);
 
 -- Anonymous visitors may only publish ordinary member posts.
--- News-bot posts are inserted server-side with the Supabase service-role key,
--- which bypasses RLS. Never expose that key in browser code.
 create policy "chat insert"
   on public.chat_messages for insert
   with check (

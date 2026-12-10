@@ -60,7 +60,7 @@ For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. No news-bot
 ### Trending Solana assets
 
 - `GET /api/trending` uses CoinGecko Onchain's Solana `trending_pools` endpoint, not CoinGecko's global trending search.
-- The dashboard extracts the base and quote tokens from Solana pools, deduplicates by Solana mint, and requires at least $1 million in pool liquidity; recognized wrapped assets must have at least $5 million in pool liquidity.
+- The dashboard extracts the base and quote tokens from Solana pools, deduplicates by Solana mint, and requires at least $1 million in pool liquidity; recognized wrapped assets (WETH, WBTC, WBNB, WAVAX, WMATIC, WFTM, WLINK, WNEAR and WADA) must match a supported CoinGecko asset ID and have at least $5 million in pool liquidity.
 - Multichain assets are included only when the asset has a Solana token mint and a qualifying Solana pool. Wrapped assets are included only when they appear in a qualifying deep Solana pool.
 - The feed reflects CoinGecko/GeckoTerminal's indexed trending pools; it is not a complete list of every Solana token or every pool. The trending-pools endpoint has its own provider refresh cadence.
 
@@ -75,7 +75,8 @@ For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. No news-bot
 ### Whale alerts
 
 - `GET /api/whales` uses CoinGecko Onchain / GeckoTerminal data to inspect recent trades from the top 12 Solana pools with at least $5 million in liquidity, ranked by 24-hour volume through CoinGecko's Solana-scoped Megafilter.
-- Only trades classified as **buys** with an indexed USD value of at least **$100,000** are surfaced.
+- Only trades classified as **buys** of any acquired token, including stablecoins and SOL, with an indexed USD value of at least **$100,000** are surfaced.
+- When one or more pool trade feeds fail, the API reports the number of failed feeds so a partial scan is not presented as complete.
 - Helius Wallet API batch identity enriches detected buyer addresses with known labels, categories and tags. Unknown wallets remain visible as shortened addresses.
 - A Helius identity label is a public database label, not proof of a wallet owner's real-world identity. Wallet identity coverage is incomplete.
 - **Coverage limitation:** this is a high-liquidity pool monitor, not a complete scan of every Solana pool or every transaction on the chain. For chain-wide coverage, SolChrome would need a dedicated Solana DEX transaction stream/indexer and program-level decoding.
@@ -83,7 +84,7 @@ For shared chat, run `supabase-chat.sql` in the Supabase SQL editor. No news-bot
 
 ### Contract address scanner
 
-- The Tools workspace retains the Solana CA scanner.
+- The CA Scanner workspace contains only the Solana contract-address scanner.
 - `GET /api/rugcheck?mint=...` validates a Solana public key and retrieves the token report.
 - Risk indicators are signals, not proof of safety. Always inspect the complete report and on-chain token state.
 

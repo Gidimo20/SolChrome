@@ -32,12 +32,11 @@ export async function GET() {
     providers: {
       coinGecko: coinGecko.plan,
       binanceNetworkVerification: Boolean(process.env.BINANCE_API_KEY && process.env.BINANCE_API_SECRET),
-      helius: Boolean(process.env.HELIUS_API_KEY && process.env.HELIUS_WHALE_WALLETS),
-      jupiterExecution: Boolean(process.env.JUPITER_API_KEY),
+      helius: Boolean(process.env.HELIUS_API_KEY),
+      jupiterRouteQuotes: process.env.JUPITER_API_KEY ? 'configured' : 'public',
       dexScreener: 'public',
       rugCheck: 'public',
       sharedChat,
-      newsBot: process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? 'configured' : 'needs service key',
     },
   }, { headers: { 'Cache-Control': 'no-store' } });
 }

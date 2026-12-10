@@ -44,10 +44,10 @@ export async function GET() {
       const address = String(pool.attributes?.address || pool.id?.split('_').slice(1).join('_') || '');
       if (!address) return { pool, trades: [] as WhaleTrade[] };
       try { const data = await cg('/onchain/networks/solana/pools/'+encodeURIComponent(address)+'/trades'); return { pool, trades: (Array.isArray(data.data) ? data.data : []) as WhaleTrade[] }; }
-      catch { return { pool, trades: [] as WhaleTrade[] }; }
+      catch (error) { return { pool, trades: [] as WhaleTrade[], error: error instanceof Error ? error.message : 'Pool trades unavailable.' }; }
     }));
+    const failedTradeFeeds = tradePages.filter(result => result.error).length;
     const detected: Array<{ wallet: string; signature: string; tokenName: string; tokenSymbol: string; tokenAddress: string; usd: number; timestamp: string | null; venue: string }> = [];
-    const stableSymbols = new Set(['USDC','USDT','USDS','DAI','USDE','USDG','FDUSD','PYUSD']);
     for (const { pool, trades } of tradePages) {
       const baseId = pool.relationships?.base_token?.data?.id || '';
       const quoteId = pool.relationships?.quote_token?.data?.id || '';
@@ -64,7 +64,7 @@ export async function GET() {
         // GeckoTerminal classifies the trade relative to the pool's base token:
         // buy = wallet acquired base; sell = wallet acquired quote.
         const acquired = tokenFor(kind === 'buy' ? baseId : quoteId);
-        if (!acquired.address || stableSymbols.has(acquired.symbol)) continue;
+        if (!acquired.address) continue;
         const rawTimestamp = attr.block_timestamp || attr.block_created_at || null;
         const timestamp = typeof rawTimestamp === 'number'
           ? new Date(rawTimestamp * 1000).toISOString()
@@ -72,7 +72,7 @@ export async function GET() {
         detected.push({ wallet, signature, tokenName: acquired.name, tokenSymbol: acquired.symbol, tokenAddress: acquired.address, usd, timestamp, venue });
       }
     }
-    const unique = [...new Map(detected.map(item => [item.signature, item])).values()].sort((a,b) => b.usd-a.usd).slice(0,20);
+    const unique = [...new Map(detected.map(item => [item.signature + ':' + item.tokenAddress, item])).values()].sort((a,b) => b.usd-a.usd).slice(0,20);
     const identities = heliusKey ? await getIdentities([...new Set(unique.map(item => item.wallet))], heliusKey) : new Map();
     const alerts: WhaleAlert[] = unique.map(item => {
       const identity = identities.get(item.wallet);
@@ -80,10 +80,13 @@ export async function GET() {
         signature: item.signature, type: 'DEX_TRADE', direction: 'BUY', tokenName: item.tokenName, tokenSymbol: item.tokenSymbol, tokenAddress: item.tokenAddress,
         estimatedUsd: Number(item.usd.toFixed(2)), solAmount: 0, timestamp: item.timestamp, description: 'Buy trade indexed from a Solana liquidity pool.', venue: item.venue };
     });
-    const message = !heliusKey ? 'Trade detection is active. Add HELIUS_API_KEY to enrich detected wallets with public identity labels; unlabeled wallets remain visible.'
-      : alerts.length ? 'Large Solana buy trades detected. Helius labels are shown when available and do not establish a wallet owner’s real-world identity.'
-      : 'No $100,000+ buys were found in the latest trades from the monitored high-liquidity pools.';
-    return NextResponse.json({ alerts, thresholdUsd: minimumUsd, message, source: 'CoinGecko Onchain pool trades + Helius wallet identity', monitoredPools: candidates.length, fetchedAt: new Date().toISOString(),
+    const message = alerts.length
+      ? heliusKey ? 'Large Solana buy trades detected. Helius labels are shown when available and do not establish a wallet owner’s real-world identity.'
+        : 'Trade detection is active. Add HELIUS_API_KEY to enrich detected wallets with public identity labels; unlabeled wallets remain visible.'
+      : failedTradeFeeds ? 'No qualifying buys were returned by the available feeds; this scan is incomplete.'
+        : 'No $100,000+ buys were found in the latest trades from the monitored high-liquidity pools.';
+    const statusMessage = failedTradeFeeds ? `${message} ${failedTradeFeeds} monitored pool trade feed(s) could not be loaded; results may be incomplete.` : message;
+    return NextResponse.json({ alerts, thresholdUsd: minimumUsd, message: statusMessage, source: 'CoinGecko Onchain pool trades + Helius wallet identity', monitoredPools: candidates.length, failedTradeFeeds, fetchedAt: new Date().toISOString(),
       coverage: 'Scans recent trades from the top 12 Solana pools with at least $5M liquidity returned by CoinGecko Megafilter. It is not a complete chain-wide scan of every Solana pool.' }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return NextResponse.json({ alerts: [], thresholdUsd: minimumUsd, message: error instanceof Error ? error.message : 'Whale trade feed unavailable.', source: 'CoinGecko Onchain + Helius' }, { status: 502 });

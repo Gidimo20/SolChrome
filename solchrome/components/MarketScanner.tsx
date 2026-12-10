@@ -59,7 +59,7 @@ export default function MarketScanner({ selectedMint = '' }: { selectedMint?: st
     <div className="market-table"><div className="table-row table-head"><span>VENUE / PAIR</span><span>PRICE USD</span><span>LIQUIDITY</span><span>24H VOLUME</span></div>
       {result?.markets?.length ? result.markets.slice(0,8).map(m => <div className="table-row" key={m.pairAddress}><span className="asset-cell"><b className="coin sol-coin">◎</b><span><strong>{m.dex}</strong><small>{m.baseSymbol}/{m.quoteSymbol} · {m.pairAddress.slice(0,5)}…</small></span></span><strong>{usd(m.priceUsd)}</strong><span className="venue-cell">{compact(m.liquidityUsd)}</span><span className="venue-cell">{compact(m.volume24hUsd)}</span></div>) : <div className="spread-empty">{result ? 'No Solana pools found for this mint.' : 'Market rows will appear when the first scan completes.'}</div>}
     </div>
-    <div className="notice-line"><span>ⓘ</span>{result?.methodology || 'Comparisons are based on indexed pool prices.'} Jupiter is an aggregator, not a standalone liquidity pool, so its execution quote is shown in the swap module.</div>
+    <div className="notice-line"><span>ⓘ</span>{result?.methodology || 'Comparisons are based on indexed pool prices.'} Jupiter route quotes may be used for DEX↔CEX analysis; this scanner does not execute swaps.</div>
     {result?.fetchedAt && <div className="market-updated">Source: {result.source} · Updated {new Date(result.fetchedAt).toLocaleTimeString()}</div>}
   </section>;
 }
