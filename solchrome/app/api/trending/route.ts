@@ -13,6 +13,7 @@ async function coinGeckoJson(path: string) {
   return response.json();
 }
 const stableSymbols = new Set(['USDC','USDT','USDS','DAI','USDE','USDG','FDUSD','PYUSD']);
+const wrappedSymbols = new Set(['SOL','WSOL','WETH','WBTC','WBNB','WAVAX','WMATIC','WFTM','WLINK','WNEAR','WADA']);
 
 export async function GET(request: Request) {
   const forceRefresh = new URL(request.url).searchParams.get('refresh') === '1';
@@ -34,6 +35,7 @@ export async function GET(request: Request) {
         const mint = String(tokenAttr.address || tokenId.split('_').slice(1).join('_') || '');
         const symbol = String(tokenAttr.symbol || '').toUpperCase();
         if (!mint || (stableSymbols.has(symbol) && tokenId === quoteId)) continue;
+        if (wrappedSymbols.has(symbol) && liquidity < 5_000_000) continue;
         const isBase = tokenId === baseId, price = Number(isBase ? attr.base_token_price_usd : attr.quote_token_price_usd);
         const change = Number(attr.price_change_percentage?.h24);
         const candidate: TrendingAsset = { id: mint, name: String(tokenAttr.name || symbol || 'Solana token'), symbol: symbol || 'TOKEN', mint,
@@ -46,7 +48,7 @@ export async function GET(request: Request) {
     }
     const coins = [...assets.values()].sort((a,b) => b.liquidityUsd-a.liquidityUsd).slice(0,20);
     return NextResponse.json({ coins, network: 'solana', source: 'CoinGecko Onchain API / GeckoTerminal', fetchedAt: new Date().toISOString(),
-      filters: { minPoolLiquidityUsd: 1_000_000, chain: 'Solana' }, message: coins.length ? '' : 'No trending Solana assets with a pool of at least $1M were returned.' },
+      filters: { minPoolLiquidityUsd: 1_000_000, minWrappedPoolLiquidityUsd: 5_000_000, chain: 'Solana' }, message: coins.length ? '' : 'No trending Solana assets with a pool of at least $1M were returned.' },
       { headers: { 'Cache-Control': forceRefresh ? 'no-store' : 'public, s-maxage=30, stale-while-revalidate=60' } });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Solana trending feed unavailable' }, { status: 502 }); }
 }
