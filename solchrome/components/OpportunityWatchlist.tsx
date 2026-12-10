@@ -11,7 +11,7 @@ const money = (value: number) => value.toLocaleString('en-US', { style: 'currenc
 
 export default function OpportunityWatchlist({ assets, onRemove }: { assets: WatchedAsset[]; onRemove: (mint: string) => void }) {
   const [minimumProfit, setMinimumProfit] = useState('1');
-  const [refreshSeconds, setRefreshSeconds] = useState('120');
+  const [refreshSeconds, setRefreshSeconds] = useState('1');
   const [tradeSizeUsd, setTradeSizeUsd] = useState('1000');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState('');
@@ -120,7 +120,7 @@ export default function OpportunityWatchlist({ assets, onRemove }: { assets: Wat
       <label>TRADE SIZE (USD)<input type="number" min="10" max="100000" step="10" value={tradeSizeUsd} onChange={event => setTradeSizeUsd(event.target.value)} /></label>
       <label>MINIMUM NET PROFIT (USD)<input type="number" min="0" max="100000" step="0.1" value={minimumProfit} onChange={event => setMinimumProfit(event.target.value)} /></label>
       <label>SCAN INTERVAL<select value={refreshSeconds} onChange={event => setRefreshSeconds(event.target.value)}>
-        <option value="60">60 seconds</option><option value="120">2 minutes</option><option value="300">5 minutes</option>
+        <option value="1">1 second</option><option value="5">5 seconds</option><option value="15">15 seconds</option>
       </select></label>
     </div>
     {assets.length === 0 && <p className="fine-print">Add assets from the Solana token search results below to start scanning a watchlist.</p>}
