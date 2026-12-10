@@ -13,7 +13,6 @@ import CommunityChat from '@/components/CommunityChat';
 import TrendingTokens, { type TrendingCoin } from '@/components/TrendingTokens';
 
 
-type PriceResponse = { price?: number; source?: string; error?: string };
 type WhaleAlert = { wallet: string; label: string; walletTags: string[]; walletType?: string; signature: string; type: string; direction: string; tokenName: string; tokenSymbol: string; tokenAddress: string; solAmount: number; estimatedUsd: number; timestamp: string | null; description: string; venue?: string };
 type TrendingResponse = { coins?: TrendingCoin[]; error?: string };
 type DashboardView = 'Overview' | 'Markets' | 'Alerts' | 'Tools' | 'Community';
