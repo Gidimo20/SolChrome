@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   let lastGood: Awaited<ReturnType<typeof getSolMarketSnapshot>> | null = null;
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (payload: unknown) => { if (!stopped) controller.enqueue(encoder.encode('data: ' + JSON.stringify(payload) + '\\n\\n')); };
+      const send = (payload: unknown) => { if (!stopped) controller.enqueue(encoder.encode('data: ' + JSON.stringify(payload) + '\n\n')); };
       const tick = async () => {
         try {
           const data = await getSolMarketSnapshot();
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       await tick();
       if (stopped) return;
       timer = setInterval(tick, 1000);
-      heartbeat = setInterval(() => { if (!stopped) controller.enqueue(encoder.encode(': keep-alive\\n\\n')); }, 15000);
+      heartbeat = setInterval(() => { if (!stopped) controller.enqueue(encoder.encode(': keep-alive\n\n')); }, 15000);
     },
     cancel() {
       stopped = true;
