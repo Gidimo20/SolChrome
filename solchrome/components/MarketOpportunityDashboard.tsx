@@ -178,7 +178,7 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
     return bv - av;
   });
 
-  return <section className="market-opportunity-dashboard" id="opportunities">
+  return <><section className="market-opportunity-dashboard" id="opportunities">
     <div className="market-opportunity-head">
       <div className="market-radar-title">
         <span className="eyebrow">AUTOMATIC SOLANA DISCOVERY</span>
