@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import CoinGeckoOnchainInsights from '@/components/CoinGeckoOnchainInsights';
 
 type Candidate = {
   mint: string; name: string; symbol: string; coinId: string;
@@ -226,5 +227,5 @@ export default function MarketOpportunityDashboard({ onSelectMint }: { onSelectM
     </div> : <div className="market-radar-empty"><strong>{loading ? 'Discovering Solana markets…' : 'No eligible assets found'}</strong><span>{loading ? 'The radar is checking indexed pools and exchange depth.' : 'Try lowering the liquidity or volume filters, then scan again.'}</span></div>}
     <div className="market-radar-footer"><span>Up to 20 assets per scan · two concurrent checks</span><span>Snapshots are indicative, not executable quotes.</span></div>
     <details className="market-radar-disclaimer"><summary>How the radar works & important limitations</summary><p>Discovery combines CoinGecko trending search, indexed Solana token pools and a bounded RWA catalogue sample. Candidates need an indexed Solana pool and CoinGecko asset ID to pass the liquidity and volume filters. A net-qualified status is possible only when SOLCHROME_CEX_TAKER_FEE_BPS is configured. Provider snapshots are not synchronized or guaranteed fills and exclude transfer/withdrawal costs, wallet and priority fees, taxes, latency and token restrictions. DEX-to-DEX pool spreads are indicative price differences, not executable route quotes or net profit estimates. No orders are placed.</p></details>
-  </section>;
+  </section><CoinGeckoOnchainInsights /></>;
 }
