@@ -1,7 +1,7 @@
 export function usd(value: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return '—';
   const size = Math.abs(value);
-  const digits = size === 0 || size >= 1 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 5 };
+  const digits = size === 0 || size >= 1 ? { maximumFractionDigits: 2 } : { minimumSignificantDigits: 2, maximumSignificantDigits: 5 };
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', ...digits }).format(value);
 }
 

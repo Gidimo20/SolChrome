@@ -22,7 +22,7 @@ export default function Trending() {
     <div className="panel-head"><div><h2>Trending on Solana</h2><p>Figures are for each token’s largest trending pool, with at least $100k liquidity.</p></div></div>
     {error && <p className="error">{error}</p>}
     {!coins?.length ? <div className="empty">{coins ? 'Nothing is trending above the liquidity floor.' : error ? 'The feed could not be loaded.' : 'Loading…'}</div> :
-      <table className="table"><thead><tr><th>Token</th><th className="num">Price</th><th className="num">24h</th><th className="num">Liquidity</th><th className="num">24h volume</th></tr></thead><tbody>
+      <table className="table compact"><thead><tr><th>Token</th><th className="num">Price</th><th className="num">24h</th><th className="num">Liquidity</th><th className="num">24h volume</th></tr></thead><tbody>
         {coins.slice(0, 12).map(coin => <tr key={coin.mint}>
           <td className="lead"><Link className="asset" href={'/token/' + coin.mint}>{coin.image ? <img src={coin.image} alt="" /> : <span className="avatar">{coin.symbol.slice(0, 2)}</span>}<span><strong>{coin.name}</strong><small>{coin.symbol} · {shortAddress(coin.mint)}</small></span></Link></td>
           <td data-label="Price" className="num">{usd(coin.priceUsd)}</td>

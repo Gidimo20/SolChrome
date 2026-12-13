@@ -15,6 +15,8 @@ export default function Page() {
     <ul><li>Listings marked stale or unusual, with very low volume, or for a different token.</li><li>Order books more than 10% from the typical price.</li><li>Price gaps between pools above 5%.</li></ul>
     <h2>Whale activity</h2>
     <p>Recent trades of at least $100,000 from up to 12 busy pools, grouped by wallet and token. Stablecoin swaps are ignored. It is not a scan of the whole chain.</p>
+    <h2>Wallets</h2>
+    <p>Connecting is optional and view only: it shares your public address and nothing else. Holdings are read from the chain. A token is left out of the total when it has no price, its pools are under $10,000, or the holding is worth more than half of its pools.</p>
     <h2>Token safety</h2>
     <p>RugCheck is asked first. If it cannot answer, we show only on-chain facts: mint authority, freeze authority and the largest accounts. Large accounts can belong to pools or exchanges.</p>
     <h2>Limits</h2>

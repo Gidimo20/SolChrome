@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import Icon from './Icon';
 import NumberField from './NumberField';
 import { usePolling } from '@/hooks/usePolling';
 import { decideAlert } from '@/lib/alerts';
@@ -17,6 +18,7 @@ type State = {
 };
 const Context = createContext<State | null>(null);
 const STORE = 'solchrome-watchlist';
+const ABOVE = 'Above your threshold';
 const LIMITS = { size: [10, 100000], minimum: [0, 100000], fee: [0, 1000], seconds: [60, 300] } as const;
 
 // Saved settings can come from an older version, so anything out of range falls back to the default.
@@ -74,7 +76,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
             setMessage('This browser blocked an alert. Keep this page open to watch for results.');
           }
         }
-        result = { estimate, checkedAt: new Date().toISOString(), status: qualifies ? 'Above your threshold'
+        result = { estimate, checkedAt: new Date().toISOString(), status: qualifies ? ABOVE
           : !estimate ? (data.warnings?.[0] || 'No estimate') : estimate.net === null ? 'Fees not set, so net is unknown' : 'Below your threshold' };
       } catch (error) {
         result = { estimate: null, checkedAt: new Date().toISOString(), status: error instanceof Error ? error.message : 'Scan failed' };
@@ -109,6 +111,13 @@ export function WatchButton({ asset }: { asset: Watched }) {
     <button type="button" className={'btn sm' + (watched ? ' active' : '')} aria-pressed={watched} onClick={() => toggle(asset)}>{watched ? '★ Watching' : '☆ Watch'}</button>
     {message && <span className="small warn">{message}</span>}
   </span>;
+}
+
+export function AlertBell() {
+  const { assets, results, alerts } = useWatchlist();
+  const count = assets.filter(asset => results[asset.mint]?.status === ABOVE).length;
+  const label = count ? count + ' watched ' + (count === 1 ? 'token is' : 'tokens are') + ' above your threshold' : 'Watchlist and alerts, ' + (alerts ? 'on' : 'off');
+  return <Link className="btn icon-btn bell" href="/arbitrage" aria-label={label} title={label}><Icon name="bell" />{count > 0 && <b aria-hidden="true">{count}</b>}</Link>;
 }
 
 function TelegramAlerts() {

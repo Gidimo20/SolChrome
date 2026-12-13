@@ -32,7 +32,7 @@ export default function WalletView({ address }: { address: string }) {
 
   return <section className="panel">
     <div className="panel-head">
-      <div><h2 className="mono">{shortAddress(address)}</h2><p>Recent transactions, showing what this wallet gained and lost.</p></div>
+      <div><h2>History</h2><p>Recent transactions, showing what this wallet gained and lost.</p></div>
       <a className="btn sm" href={'https://solscan.io/account/' + address} target="_blank" rel="noreferrer">Solscan ↗</a>
     </div>
     {error && <p className="error">{error} <button type="button" className="btn sm" onClick={() => load('')}>Try again</button></p>}

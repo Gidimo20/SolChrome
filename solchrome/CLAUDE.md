@@ -6,7 +6,9 @@ Read-only Solana market research: prices, arbitrage estimates, large trades, tok
 - Never show an estimate built from stale data. Order books and quotes are not cached.
 - Never compare a token with a different token: match exchange listings by CoinGecko coin ID.
 - Missing data is never shown as safe or as zero.
-- The app does not connect wallets, hold funds or place trades.
+- Wallet connection is view only: read the public address and nothing else. Never request a signature, message or transaction.
+- The app does not hold funds or place trades.
+- A wallet value counts only tokens whose pools could absorb the holding.
 - Do not read or print `.env*` values.
 
 ## Checks

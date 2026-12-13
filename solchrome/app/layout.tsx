@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { WalletProvider } from '@/components/Wallet';
 
 const title = 'SolChrome — Solana market intelligence';
 const description = 'Compare Solana prices across DEXs and exchanges, follow large trades and check token risks. Research only, no trading.';
@@ -19,6 +20,6 @@ const themeScript = "try{var t=localStorage.getItem('solchrome-theme');if(t!=='l
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-    <body>{children}</body>
+    <body><WalletProvider>{children}</WalletProvider></body>
   </html>;
 }

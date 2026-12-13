@@ -9,10 +9,10 @@
 Real order books. Fees included. Missing data never shown as good news.
 
 [![CI](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml/badge.svg?branch=main)](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml)
-[![Tests](https://img.shields.io/badge/tests-81%20passing-22C55E?style=flat)](#tested-not-claimed)
+[![Tests](https://img.shields.io/badge/tests-102%20passing-22C55E?style=flat)](#tested-not-claimed)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-solchrome.vercel.app-000000?style=flat)](https://solchrome.vercel.app)
-[![Read only](https://img.shields.io/badge/wallet-never%20connected-2F6D16?style=flat)](#trust-model)
+[![Read only](https://img.shields.io/badge/wallet-view%20only-2F6D16?style=flat)](#trust-model)
 
 **[Live app](https://solchrome.vercel.app/app)** · **[Docs](https://solchrome.vercel.app/docs)** · **[Try it in 90 seconds](#try-it-in-90-seconds)** · **[How an estimate works](#how-an-estimate-works)** · **[Limitations](solchrome/docs/LIMITATIONS.md)**
 
@@ -49,7 +49,7 @@ left out:     transfer and withdrawal costs, network fees, delay, tax (always st
 - **Token safety that admits gaps.** If RugCheck can't answer, you see only on-chain facts and a note on what wasn't checked.
 - **Alerts that don't nag.** One alert when a token crosses your threshold, and another only after it has dropped back.
 
-**It never connects a wallet, holds funds or places a trade.**
+**Connecting a wallet is optional and view only. It never asks for a signature, holds funds or places a trade.**
 
 ---
 
@@ -62,14 +62,14 @@ left out:     transfer and withdrawal costs, network fees, delay, tax (always st
 3. Change the trade size to `50000` and press **Recalculate** to see depth eat into the result.
 4. Scroll to **Token safety** for mint and freeze authority and how much the largest accounts hold.
 5. Press **Watch**, then open **[Arbitrage](https://solchrome.vercel.app/arbitrage)** to set a threshold and turn on alerts.
-6. Open **[Whales](https://solchrome.vercel.app/whales)** and click a wallet to see what it recently gained and lost.
+6. Open **[Whales](https://solchrome.vercel.app/whales)** and click a wallet to see what it holds, and what it recently gained and lost.
 
 |        |                                                                 |
 | ------ | --------------------------------------------------------------- |
-| **81** | automated tests passing: 41 logic and route tests, 40 browser tests |
+| **102** | automated tests passing: 48 logic and route tests, 54 browser tests |
 | **11** | exchanges with live order books                                 |
 | **5%** | widest pool gap shown; anything wider is treated as bad data    |
-| **0**  | wallets connected, funds held or trades placed                  |
+| **0**  | signatures requested, funds held or trades placed               |
 
 Or check the live system from a terminal:
 
@@ -128,6 +128,7 @@ selling the same tokens in nearly equal amounts. All were marked as two-way and 
 | **Jupiter** | Swap quotes for the DEX side of an estimate. Quotes only, never a transaction | [`lib/arbitrage.ts`](solchrome/lib/arbitrage.ts) |
 | **DexScreener** | The deepest pool on each DEX | [`api/markets`](solchrome/app/api/markets/route.ts) |
 | **RugCheck and Solana RPC** | Risk flags, with plain on-chain facts when RugCheck can't answer | [`lib/scan.ts`](solchrome/lib/scan.ts) |
+| **Solana RPC** | Wallet balances | [`lib/holdings.ts`](solchrome/lib/holdings.ts) |
 | **Helius** | Wallet history, and wallet labels on plans that include them | [`lib/wallet.ts`](solchrome/lib/wallet.ts) |
 | **Binance stream** | Live prices in the browser | [`hooks/useLivePrice.ts`](solchrome/hooks/useLivePrice.ts) |
 | **Supabase, Telegram** | Chat, and alerts that work with the site closed | [`lib/alert-store.ts`](solchrome/lib/alert-store.ts) |
@@ -186,7 +187,7 @@ API keys stay on the server. The sums live in [`solchrome/lib/`](solchrome/lib) 
 
 ## Tested, not claimed
 
-**81 automated tests pass**: 41 logic and route tests (`npm test`) and 40 browser tests
+**102 automated tests pass**: 48 logic and route tests (`npm test`) and 54 browser tests
 (`npm run test:e2e`, desktop and phone). CI runs them on every push, with lint, typecheck and the
 production build. They need no keys, and the network is faked so results don't depend on providers being up.
 
@@ -230,7 +231,8 @@ production build. They need no keys, and the network is faked so results don't d
 
 ## Trust model
 
-- **No key here can move funds.** The app has no wallet connection and no trading keys.
+- **No key here can move funds.** There are no trading keys.
+- **Wallet connection is view only.** The app reads your public address and has no code that asks for a signature. A browser test checks that only connect and disconnect are ever called.
 - **Data providers can be wrong.** Filters catch stale, distant and implausible prices, not every bad one.
 - **Estimates are snapshots.** Prices can move before you act, and transfers take time.
 - **Guest chat names aren't verified.** Turning on sign-in gives each name one owner.
@@ -244,13 +246,13 @@ What each secret allows if leaked, and what isn't defended: [THREAT_MODEL.md](so
 
 | Route | What it shows |
 | --- | --- |
-| [`/`](https://solchrome.vercel.app) | Landing page with live figures |
-| [`/app`](https://solchrome.vercel.app/app) | SOL price and trending tokens |
+| [`/`](https://solchrome.vercel.app) | Landing page with a live estimate, prices and large trades |
+| [`/app`](https://solchrome.vercel.app/app) | SOL chart, live feed, market heatmap, top tokens and trending pools |
 | [`/arbitrage`](https://solchrome.vercel.app/arbitrage) | Your watchlist, alerts and a radar of busy tokens |
 | [`/markets`](https://solchrome.vercel.app/markets) | Search across tokens and tokenized stocks, ETFs and commodities |
 | `/token/:mint` | Chart, estimate, exchange prices, DEX pools, safety and large trades |
 | [`/whales`](https://solchrome.vercel.app/whales) | Trades of $100,000 or more, grouped by wallet |
-| `/wallet/:address` | What a wallet recently gained and lost |
+| `/wallet/:address` | What a wallet holds, and what it recently gained and lost |
 | [`/scanner`](https://solchrome.vercel.app/scanner) | Token safety check |
 | [`/community`](https://solchrome.vercel.app/community) | Public chat |
 | [`/docs`](https://solchrome.vercel.app/docs) · [`/status`](https://solchrome.vercel.app/status) | How it works, and what is up right now |

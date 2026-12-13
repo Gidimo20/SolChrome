@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Icon from './Icon';
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState('dark');
@@ -10,5 +11,6 @@ export default function ThemeToggle() {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('solchrome-theme', next); } catch {}
   }
-  return <button type="button" className="btn sm" onClick={toggle} aria-label={'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode'}>{theme === 'dark' ? '☀ Light' : '☾ Dark'}</button>;
+  const label = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode';
+  return <button type="button" className="btn icon-btn" onClick={toggle} aria-label={label} title={label}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>;
 }

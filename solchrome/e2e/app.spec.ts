@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { NATIVE_SOL } from '../lib/wallet';
 
 const mint = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
 
@@ -7,6 +8,18 @@ const answers: Record<string, unknown> = {
   alerts: { available: false },
   wallet: { activity: [{ signature: 'sig', type: 'swap', source: 'jupiter', timestamp: null, failed: false, changes: [{ mint, amount: 5 }] }], symbols: { [mint]: 'JUP' }, next: null },
   price: { price: 57.5 },
+  overview: { tokens: [
+    { id: 'solana', mint: NATIVE_SOL, name: 'Solana', symbol: 'SOL', image: null, priceUsd: 57.5, change24hPct: -1, marketCapUsd: 3e10, volume24hUsd: 1e9, week: [1, 2, 3] },
+    { id: 'jupiter-exchange-solana', mint, name: 'Jupiter', symbol: 'JUP', image: null, priceUsd: 0.2, change24hPct: 12, marketCapUsd: null, volume24hUsd: 5e7, week: [3, 2, 1] },
+  ] },
+  holdings: { count: 2, totalUsd: 100, leftOut: 1, holdings: [
+    { mint, amount: 500, name: 'Jupiter', symbol: 'JUP', image: null, coinId: 'jupiter-exchange-solana', valueUsd: 100, thin: false },
+    { mint: 'scam', amount: 3, name: 'Free Money', symbol: 'FREE', image: null, coinId: null, valueUsd: 9_000_000, thin: true },
+  ] },
+  'token-search': { warnings: [], rwaTokens: [], pools: [
+    { mint: 'copycat', name: 'Jupiter', symbol: 'JUP', coingeckoId: null, liquidityUsd: 9_000_000, volume24hUsd: 1 },
+    { mint, name: 'Jupiter', symbol: 'JUP', coingeckoId: 'jupiter-exchange-solana', liquidityUsd: 1000, volume24hUsd: 1 },
+  ] },
   token: { name: 'Jupiter', symbol: 'JUP', image: null, coingeckoId: 'jupiter-exchange-solana', priceUsd: 0.2, change24hPct: 1, volume24hUsd: 1000, liquidityUsd: 2000, marketCapUsd: 3000 },
   chart: { points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] },
   trending: { coins: [] },
@@ -86,8 +99,11 @@ test('an invalid mint is not found', async ({ page }) => {
 
 test('wallet history shows what the wallet gained', async ({ page }) => {
   await page.goto('/wallet/' + mint);
-  await expect(page.getByRole('heading', { level: 1, name: 'Wallet history' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Wallet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'JUP', exact: true })).toBeVisible();
+  await expect(page.getByText('$100.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('price not trusted')).toBeVisible();
+  await expect(page.getByText('$9,000,000')).toHaveCount(0);
   await noSidewaysScroll(page);
 });
 
@@ -158,4 +174,76 @@ test('an estimate is removed when it can no longer be refreshed', async ({ page 
   await page.clock.runFor(61_000);
   await expect(page.getByText('Exchanges are down.')).toBeVisible();
   await expect(page.getByText('$3.00 net')).toHaveCount(0);
+});
+
+test('the landing page has a full footer, live estimate and fits the screen', async ({ page }) => {
+  await page.route('**/api/asset-markets*', route => route.fulfill({ json: winning }));
+  await page.goto('/');
+  for (const name of ['Product', 'Resources', 'Legal', 'Community']) await expect(page.getByRole('contentinfo').getByRole('navigation', { name })).toBeVisible();
+  await expect(page.getByLabel('Live estimate').getByText('$3.00')).toBeVisible();
+  await noSidewaysScroll(page);
+});
+
+test('the landing estimate disappears when prices cannot be read', async ({ page }) => {
+  await page.route('**/api/asset-markets*', route => route.fulfill({ status: 502, json: { error: 'Exchanges are down.' } }));
+  await page.goto('/');
+  await expect(page.getByText('Prices could not be read just now')).toBeVisible();
+});
+
+test('search puts the listed token above a copycat with a bigger pool', async ({ page }) => {
+  await page.goto('/app');
+  const box = page.getByRole('combobox', { name: 'Find a token or wallet' });
+  await box.fill('jup');
+  await expect(page.getByRole('option').nth(1)).toContainText('Not listed on CoinGecko');
+  await box.press('Enter');
+  await expect(page).toHaveURL('/token/' + mint);
+});
+
+test('an address can be opened as a wallet from search', async ({ page }) => {
+  await page.goto('/app');
+  const box = page.getByRole('combobox', { name: 'Find a token or wallet' });
+  await box.fill(mint);
+  await box.press('ArrowDown');
+  await box.press('Enter');
+  await expect(page).toHaveURL('/wallet/' + mint);
+});
+
+test('the overview feed can show only price moves, and fits the screen', async ({ page }) => {
+  await page.goto('/app');
+  const feed = page.locator('.feed');
+  await expect(feed.getByText('Bought $200K JUP')).toBeVisible();
+  await feed.getByRole('button', { name: 'Price moves' }).click();
+  await expect(feed.getByText('JUP +12.00%')).toBeVisible();
+  await expect(feed.getByText('Bought $200K JUP')).toHaveCount(0);
+  await expect(page.locator('.heat-tile:visible')).toHaveCount(2);
+  await noSidewaysScroll(page);
+});
+
+test('connecting a wallet only reads its address, and can be undone', async ({ page }) => {
+  await page.addInitScript(address => {
+    const calls: string[] = [];
+    // Records everything the page touches on the wallet.
+    const solana = new Proxy({ connect: async () => ({ publicKey: address }), disconnect: async () => {} } as Record<string, unknown>, { get: (target, name) => { calls.push(String(name)); return target[String(name)]; } });
+    Object.assign(window, { phantom: { solana }, walletCalls: calls });
+  }, mint);
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Connect wallet' }).click();
+  await page.getByRole('button', { name: /Phantom/ }).click();
+  await expect(page).toHaveURL('/wallet/' + mint);
+  await expect(page.locator('.tag', { hasText: 'Your wallet' })).toBeVisible();
+  await page.getByRole('button', { name: /^Wallet JUPyi/ }).click();
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(page.getByRole('button', { name: 'Connect wallet' })).toBeVisible();
+  const calls = await page.evaluate(() => (window as unknown as { walletCalls: string[] }).walletCalls);
+  expect(calls.filter(name => !['connect', 'disconnect', 'publicKey'].includes(name))).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Connect wallet' })).toBeVisible();
+});
+
+test('a refused wallet request says so and connects nothing', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { solflare: { connect: async () => { throw new Error('User rejected'); } } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Connect wallet' }).click();
+  await page.getByRole('button', { name: /Solflare/ }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The request was closed in Solflare.' })).toBeVisible();
 });

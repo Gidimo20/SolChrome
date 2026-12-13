@@ -5,7 +5,7 @@ import { usePolling } from '@/hooks/usePolling';
 const SOL = 'So11111111111111111111111111111111111111112';
 const checks = [
   ['SOL price', '/api/price'], ['Price history', '/api/chart'], ['DEX pools', '/api/markets?mint=' + SOL],
-  ['Trending tokens', '/api/trending'], ['Whale activity', '/api/whales'], ['Community chat', '/api/chat'],
+  ['Top tokens', '/api/overview'], ['Trending tokens', '/api/trending'], ['Whale activity', '/api/whales'], ['Community chat', '/api/chat'],
 ];
 
 export default function StatusBoard() {

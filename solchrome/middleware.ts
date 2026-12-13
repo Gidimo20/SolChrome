@@ -12,6 +12,7 @@ const limits: Array<[prefix: string, method: string, perMinute: number]> = [
   // All bot updates arrive from Telegram's few addresses, and each is checked against a secret.
   ['/api/telegram', 'POST', 600],
   ['/api/wallet', 'GET', 20],
+  ['/api/holdings', 'GET', 20],
   ['/api/rugcheck', 'GET', 20],
   ['/api/asset-markets', 'GET', 60],
   ['/api/', 'GET', 120],

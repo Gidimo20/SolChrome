@@ -6,10 +6,10 @@ import { compactUsd, shortAddress, usd } from '@/lib/format';
 type Asset = { mint: string; name: string; symbol: string; image?: string | null; assetType: string; priceUsd: number; volume24hUsd: number; underlyingName?: string; issuer?: string };
 const kinds = [['all', 'All'], ['token', 'Tokens'], ['stock', 'Stocks'], ['etf', 'ETFs'], ['commodity', 'Commodities']];
 
-export default function MarketExplorer() {
+export default function MarketExplorer({ initial = '' }: { initial?: string }) {
   const [catalogue, setCatalogue] = useState<Asset[] | null>(null);
   const [found, setFound] = useState<Asset[]>([]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial);
   const [kind, setKind] = useState('all');
   const [shown, setShown] = useState(50);
   const [searching, setSearching] = useState(false);

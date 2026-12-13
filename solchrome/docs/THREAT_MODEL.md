@@ -10,7 +10,7 @@
 | Cron and webhook secrets | Fake alert runs or bot updates. Change them. |
 | Supabase anon key | Same access as any visitor, limited by row-level security. |
 
-No key can move funds, and the app holds no user funds or wallet connection.
+No key can move funds, and the app holds no user funds. Wallet connection is view only: the code has no call that requests a signature. Anyone who can deploy could add one, so hosting access is the thing to protect.
 
 ## Not defended
 - Distributed traffic that stays under per-visitor limits and drains provider quota.
@@ -20,5 +20,5 @@ No key can move funds, and the app holds no user funds or wallet connection.
 
 ## Most worth attacking first
 1. Chat abuse while `CHAT_REQUIRE_SIGN_IN` is off.
-2. Provider quota exhaustion. Estimates are never cached, so each one makes fresh exchange and Jupiter calls.
-3. Fake pools with inflated liquidity that appear in discovery and trending.
+2. Provider quota exhaustion. Estimates are never cached, so each one makes fresh exchange and Jupiter calls. The landing page runs one for every visitor.
+3. Fake pools with inflated liquidity that appear in discovery, trending and wallet values. Search puts CoinGecko-listed tokens above unlisted copies.

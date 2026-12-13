@@ -14,3 +14,6 @@
 - An alert whose delivery times out is not retried, to avoid duplicates.
 - Live prices come from Binance in USDT, only for tokens listed there.
 - Wallet history needs a Helius key and shows 25 transactions at a time.
+- Holdings leave out NFTs, staked SOL and funds inside other apps. A token with no price, a pool under $10,000, or a holding worth more than half its pools is listed but not counted in the total. Only the first 300 tokens are priced.
+- Wallet connection supports the Phantom, Solflare and Backpack browser extensions. Most phone browsers have no extension, so paste an address there or open the site inside the wallet's own browser. It has been tested with a simulated wallet, not a real extension.
+- Top tokens and the heatmap cover tokens whose home chain CoinGecko lists as Solana. Their volume covers every venue, not only Solana.
