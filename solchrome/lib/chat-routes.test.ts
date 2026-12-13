@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { POST as signIn, GET as whoAmI } from '../app/api/chat/auth/route';
 import { POST as post } from '../app/api/chat/route';
+import { POST as react } from '../app/api/chat/reaction/route';
 import { POST as report } from '../app/api/chat/report/route';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -76,4 +77,12 @@ test('visitors are not shown database errors', async context => {
   const response = await post(request('', { id, content: 'hi' }));
   assert.equal(response.status, 502);
   assert.equal((await response.json()).error, 'Your message could not be posted right now.');
+});
+
+test('a reaction can be set and taken back', async context => {
+  process.env.CHAT_REQUIRE_SIGN_IN = '';
+  const db = fakeSupabase(context);
+  for (const reaction of ['like', 'none']) assert.equal((await react(request('/reaction', { messageId: id, userKey: 'u', reaction }))).status, 200);
+  assert.deepEqual(db.writes.map(write => write.path), ['/rest/v1/rpc/set_reaction', '/rest/v1/rpc/clear_reaction']);
+  assert.equal((await react(request('/reaction', { messageId: id, userKey: 'u', reaction: 'love' }))).status, 400);
 });

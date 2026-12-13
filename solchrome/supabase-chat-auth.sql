@@ -1,7 +1,7 @@
 -- Run after supabase-chat.sql and supabase-chat-moderation.sql, then set CHAT_REQUIRE_SIGN_IN=true.
 -- Guests can read; only signed-in people can post, react or report, and each name belongs to one person.
 revoke insert on public.chat_messages from anon;
-revoke execute on function public.set_reaction(uuid, text, text), public.report_message(uuid, text) from anon;
+revoke execute on function public.set_reaction(uuid, text, text), public.clear_reaction(uuid, text), public.report_message(uuid, text) from anon;
 
 alter table public.chat_messages add column if not exists user_id uuid default auth.uid();
 

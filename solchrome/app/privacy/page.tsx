@@ -16,7 +16,7 @@ export default function Page() {
     <h2>Connecting a wallet</h2>
     <p>This is optional and view only. We receive your public address, never your keys, and never ask for a signature. The address is kept in your browser until you disconnect. Opening your wallet page sends it to our server to look up balances and history, and it can appear in our hosting provider’s request logs.</p>
     <h2>What stays in your browser</h2>
-    <p>Your theme, watchlist, connected wallet address and chat ID are kept in local storage. Clearing your browser data removes them.</p>
+    <p>Your theme, watchlist, connected wallet address, chat ID, and the chat messages you reacted to or reported are kept in local storage. Clearing your browser data removes them.</p>
     <h2>Technical data</h2>
     <p>Your IP address is kept for about a minute to limit request rates, in server memory or, in a scrambled form, in our Supabase database, where an expired entry may stay until the next visitor arrives. Our hosting provider keeps its own request logs. There are no advertising or analytics trackers in the app.</p>
     <h2>Other services</h2>

@@ -9,7 +9,7 @@
 Real order books. Fees included. Missing data never shown as good news.
 
 [![CI](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml/badge.svg?branch=main)](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml)
-[![Tests](https://img.shields.io/badge/tests-104%20passing-22C55E?style=flat)](#tested-not-claimed)
+[![Tests](https://img.shields.io/badge/tests-113%20passing-22C55E?style=flat)](#tested-not-claimed)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-solchrome.vercel.app-000000?style=flat)](https://solchrome.vercel.app)
 [![Read only](https://img.shields.io/badge/wallet-view%20only-2F6D16?style=flat)](#trust-model)
@@ -66,7 +66,7 @@ left out:     transfer and withdrawal costs, network fees, delay, tax (always st
 
 |        |                                                                 |
 | ------ | --------------------------------------------------------------- |
-| **104** | automated tests passing: 48 logic and route tests, 56 browser tests |
+| **113** | automated tests passing: 49 logic and route tests, 64 browser tests |
 | **11** | exchanges with live order books                                 |
 | **5%** | widest pool gap shown; anything wider is treated as bad data    |
 | **0**  | signatures requested, funds held or trades placed               |
@@ -187,7 +187,7 @@ API keys stay on the server. The sums live in [`solchrome/lib/`](solchrome/lib) 
 
 ## Tested, not claimed
 
-**104 automated tests pass**: 48 logic and route tests (`npm test`) and 56 browser tests
+**113 automated tests pass**: 49 logic and route tests (`npm test`) and 64 browser tests
 (`npm run test:e2e`, desktop and phone). CI runs them on every push, with lint, typecheck and the
 production build. They need no keys, and the network is faked so results don't depend on providers being up.
 

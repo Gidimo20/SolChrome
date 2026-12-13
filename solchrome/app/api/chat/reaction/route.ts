@@ -18,13 +18,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const messageId = String(body.messageId || '');
     const userKey = String(session?.userId || body.userKey || '').trim().slice(0, 80);
-    const reaction = body.reaction === 'dislike' ? 'dislike' : body.reaction === 'like' ? 'like' : '';
+    const reaction = ['like', 'dislike', 'none'].includes(body.reaction) ? String(body.reaction) : '';
     if (!messageId || !userKey || !reaction) return NextResponse.json({ error: 'Invalid reaction.' }, { status: 400 });
     const send = (path: string, payload: unknown, prefer: string) => fetch(db.url + '/rest/v1/' + path, {
       method: 'POST',
       headers: { apikey: db.key, Authorization: 'Bearer ' + (session?.accessToken || db.key), 'Content-Type': 'application/json', Prefer: prefer },
       body: JSON.stringify(payload), cache: 'no-store', signal: AbortSignal.timeout(10000),
     });
+    if (reaction === 'none') {
+      const cleared = await send('rpc/clear_reaction', { p_message: messageId, p_user: userKey }, 'return=minimal');
+      if (!cleared.ok) throw new Error('Could not remove reaction. HTTP ' + cleared.status);
+      return NextResponse.json({ ok: true });
+    }
     let response = await send('rpc/set_reaction', { p_message: messageId, p_user: userKey, p_reaction: reaction }, 'return=minimal');
     // The function does not exist until supabase-chat-moderation.sql has been run.
     if (response.status === 404) {

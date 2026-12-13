@@ -52,6 +52,11 @@ language sql security definer set search_path = public as $$
   on conflict (message_id, user_key) do update set reaction = excluded.reaction
 $$;
 
+create or replace function public.clear_reaction(p_message uuid, p_user text) returns void
+language sql security definer set search_path = public as $$
+  delete from chat_reactions where message_id = p_message and user_key = coalesce(auth.uid()::text, p_user)
+$$;
+
 create or replace function public.reaction_counts(p_ids uuid[])
 returns table (message_id uuid, likes bigint, dislikes bigint)
 language sql stable security definer set search_path = public as $$
@@ -61,5 +66,5 @@ language sql stable security definer set search_path = public as $$
   group by r.message_id
 $$;
 
-revoke all on function public.set_reaction(uuid, text, text), public.reaction_counts(uuid[]) from public;
-grant execute on function public.set_reaction(uuid, text, text), public.reaction_counts(uuid[]) to anon, authenticated;
+revoke all on function public.set_reaction(uuid, text, text), public.clear_reaction(uuid, text), public.reaction_counts(uuid[]) from public;
+grant execute on function public.set_reaction(uuid, text, text), public.clear_reaction(uuid, text), public.reaction_counts(uuid[]) to anon, authenticated;

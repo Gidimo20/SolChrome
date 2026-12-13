@@ -23,6 +23,8 @@ textarea{resize:vertical}
 .btn:hover{border-color:var(--accent);text-decoration:none}
 .btn.up{color:var(--accent)}.btn.down{color:var(--down)}.btn.warn{color:var(--warn)}
 .btn:is(.up,.down,.warn):hover{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,var(--raised))}
+.btn:is(.up,.down)[aria-pressed="true"]{border-color:currentColor;background:color-mix(in srgb,currentColor 20%,var(--raised))}
+.btn:is(.up,.down)[aria-pressed="true"] .icon{fill:color-mix(in srgb,currentColor 35%,transparent)}
 .btn:is(.up,.down,.warn):focus-visible{outline-color:currentColor}
 .btn:disabled{opacity:.6;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}

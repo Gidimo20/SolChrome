@@ -255,3 +255,59 @@ test('like, dislike and report each have their own colour', async ({ page }) => 
   expect(new Set([await colour('Like 2'), await colour('Dislike 1'), await colour('Report')]).size).toBe(3);
   await noSidewaysScroll(page);
 });
+
+// A chat server that remembers one person's vote and can be slow or broken.
+async function fakeChat(page: Page, options: { delayMs?: number; fails?: boolean } = {}) {
+  const sent: string[] = [];
+  let vote = 'none';
+  await page.route('**/api/chat', route => route.fulfill({ json: { messages: [{ id: 'm1', author_name: 'Ada', content: 'Hello', created_at: '2026-12-01T10:00:00Z', reactions: { like: 2 + Number(vote === 'like'), dislike: 1 + Number(vote === 'dislike') } }] } }));
+  await page.route('**/api/chat/reaction', async route => {
+    const reaction = route.request().postDataJSON().reaction;
+    sent.push(reaction);
+    await new Promise(done => setTimeout(done, options.delayMs || 0));
+    if (options.fails) return route.fulfill({ status: 502, json: { error: 'Could not save reaction.' } });
+    vote = reaction;
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/community');
+  return sent;
+}
+
+test('a like shows at once, stays after a reload, and can be undone', async ({ page }) => {
+  await fakeChat(page, { delayMs: 1500 });
+  await page.getByRole('button', { name: 'Like 2' }).click();
+  await expect(page.getByRole('button', { name: 'Like 3', pressed: true })).toBeVisible({ timeout: 700 });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('solchrome-chat-votes'))).toContain('like');
+  await page.reload();
+  await page.getByRole('button', { name: 'Like 3', pressed: true }).click();
+  await expect(page.getByRole('button', { name: 'Like 2', pressed: false })).toBeVisible({ timeout: 700 });
+});
+
+test('quick presses end on the last choice', async ({ page }) => {
+  const sent = await fakeChat(page, { delayMs: 400 });
+  await page.getByRole('button', { name: /^Like/ }).click();
+  await page.getByRole('button', { name: /^Dislike/ }).click();
+  await page.getByRole('button', { name: /^Like/ }).click();
+  await page.getByRole('button', { name: /^Dislike/ }).click();
+  await expect.poll(() => sent.at(-1)).toBe('dislike');
+  await page.waitForTimeout(900);
+  await expect(page.getByRole('button', { name: 'Dislike 2', pressed: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Like 2', pressed: false })).toBeVisible();
+  expect(sent).toEqual(['like', 'dislike']);
+});
+
+test('a like that cannot be saved is taken back and explained', async ({ page }) => {
+  await fakeChat(page, { fails: true });
+  await page.getByRole('button', { name: 'Like 2' }).click();
+  await expect(page.locator('.chat-message').getByText('Could not save reaction.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Like 2', pressed: false })).toBeVisible();
+});
+
+test('report answers on the message and cannot be sent twice', async ({ page }) => {
+  await fakeChat(page);
+  await page.route('**/api/chat/report', route => route.fulfill({ json: { ok: true } }));
+  await page.getByRole('button', { name: 'Report', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Reported' })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Reported' })).toBeDisabled();
+});
