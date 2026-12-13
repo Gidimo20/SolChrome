@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PublicKey } from '@solana/web3.js';
+import { isSolanaAddress } from '@/lib/solana';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 import { getSolanaContractAddress } from '@/lib/rwa-platform';
 
@@ -57,7 +57,7 @@ async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Pr
 function validMint(value: string | undefined): string {
   const mint = value?.trim() || '';
   if (!mint) return '';
-  try { return new PublicKey(mint).toBase58(); } catch { return ''; }
+  return isSolanaAddress(mint) ? mint : '';
 }
 
 export async function GET(request: NextRequest) {

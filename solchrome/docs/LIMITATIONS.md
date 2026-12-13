@@ -1,0 +1,16 @@
+# Limitations
+
+- Net profit covers exchange trading fees only. Transfer, withdrawal and network fees, deposit availability, delay and tax are not included.
+- Estimates are snapshots and not atomic. USD, USDT and USDC are treated as one dollar.
+- Coverage depends on what CoinGecko indexes. Whale activity covers up to 12 busy pools, not the chain.
+- The on-chain scanner fallback has no liquidity check or risk score.
+- Without Upstash, rate limits are counted per server instance, not globally.
+- The watchlist and browser alerts work only while the site is open. Telegram alerts run without it.
+- Unless `CHAT_REQUIRE_SIGN_IN` is on, names can be impersonated and votes stuffed with made-up keys. Reports are counted once per connection, so people sharing one count as one.
+- Until `supabase-chat-moderation.sql` is run, reporting does not work, reaction keys stay readable and counts are capped.
+- Legal pages are drafts that need professional review.
+- Browser tests use mocked API responses, so they do not exercise the server routes or providers.
+- Telegram alerts are checked about every 10 minutes (GitHub may delay runs), at most 30 token scans per run.
+- An alert whose delivery times out is not retried, to avoid duplicates.
+- Live prices come from Binance in USDT, only for tokens listed there.
+- Wallet history needs a Helius key and shows 25 transactions at a time.

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logError } from '@/lib/logger';
 import { createHmac } from 'node:crypto';
-import { PublicKey } from '@solana/web3.js';
+import { isSolanaAddress } from '@/lib/solana';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,8 +23,7 @@ export async function GET(request: NextRequest) {
   if (!/^[A-Z0-9]{2,20}$/.test(coin)) {
     return NextResponse.json({ error: 'A valid Binance asset code is required.' }, { status: 400 });
   }
-  try { new PublicKey(mint); }
-  catch { return NextResponse.json({ error: 'A valid Solana mint address is required.' }, { status: 400 }); }
+  if (!isSolanaAddress(mint)) return NextResponse.json({ error: 'A valid Solana mint address is required.' }, { status: 400 });
 
   const apiKey = process.env.BINANCE_API_KEY?.trim();
   const apiSecret = process.env.BINANCE_API_SECRET?.trim();
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
             ? 'Binance reports an enabled Solana deposit and withdrawal network with a matching contract address.'
             : 'A Solana network is listed, but deposits, withdrawals or the exact contract-address match are not all verified.',
     }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (error) {
+  } catch (error) { logError('binance-network', error); 
     const message = error instanceof Error && error.name === 'TimeoutError'
       ? 'Binance network verification timed out.'
       : 'Could not verify Binance network support.';

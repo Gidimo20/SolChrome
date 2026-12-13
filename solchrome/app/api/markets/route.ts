@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PublicKey } from '@solana/web3.js';
+import { logError } from '@/lib/logger';
+import { isSolanaAddress } from '@/lib/solana';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,16 +11,11 @@ type DexPair = {
   priceUsd?: string; priceNative?: string; liquidity?: { usd?: number }; volume?: { h24?: number };
 };
 
-function validMint(value: string | null): value is string {
-  if (!value || value.length < 32 || value.length > 44) return false;
-  try { new PublicKey(value); return true; } catch { return false; }
-}
-
 function makeSpread(markets: Array<{ dex: string; priceUsd: number; liquidityUsd: number; volume24hUsd: number; url: string }>) {
   const eligible = markets.filter(m => m.liquidityUsd >= 10000 && m.volume24hUsd >= 1000);
   const cheapest = [...eligible].sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const richest = [...eligible].sort((a, b) => b.priceUsd - a.priceUsd)[0];
-  if (!cheapest || !richest || cheapest.dex === richest.dex || richest.priceUsd <= cheapest.priceUsd) return null;
+  if (!cheapest || !richest || cheapest.dex === richest.dex || richest.priceUsd <= cheapest.priceUsd || richest.priceUsd > cheapest.priceUsd * 1.05) return null;
   return {
     buyVenue: cheapest.dex, sellVenue: richest.dex,
     buyPriceUsd: cheapest.priceUsd, sellPriceUsd: richest.priceUsd,
@@ -33,7 +29,7 @@ function makeSpread(markets: Array<{ dex: string; priceUsd: number; liquidityUsd
 
 async function getDexScreenerMarkets(mint: string) {
   const response = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + encodeURIComponent(mint), {
-    headers: { accept: 'application/json' }, next: { revalidate: 1 }, signal: AbortSignal.timeout(12000),
+    headers: { accept: 'application/json' }, next: { revalidate: 10 }, signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error('DEX market index is temporarily unavailable.');
   const payload = await response.json();
@@ -64,7 +60,7 @@ async function getDexScreenerMarkets(mint: string) {
 
 export async function GET(request: NextRequest) {
   const mint = new URL(request.url).searchParams.get('mint') || 'So11111111111111111111111111111111111111112';
-  if (!validMint(mint)) return NextResponse.json({ error: 'Enter a valid Solana token mint address.' }, { status: 400 });
+  if (!isSolanaAddress(mint)) return NextResponse.json({ error: 'Enter a valid Solana token mint address.' }, { status: 400 });
   try {
     const markets = await getDexScreenerMarkets(mint);
     const source = 'DexScreener pair index';
@@ -72,8 +68,8 @@ export async function GET(request: NextRequest) {
       mint, source, fetchedAt: new Date().toISOString(), markets, spread: makeSpread(markets),
       methodology: 'One highest-liquidity pool per DEX is compared. A displayed spread is indicative spot pricing only, not an executable arbitrage or net profit. It excludes pool fees, slippage, price impact, priority fees, network costs and routing constraints.',
       filters: { minLiquidityUsd: 10000, minVolume24hUsd: 1000 },
-    }, { headers: { 'Cache-Control': 'public, s-maxage=1, stale-while-revalidate=1' } });
-  } catch (error) {
+    }, { headers: { 'Cache-Control': 'public, s-maxage=10' } });
+  } catch (error) { logError('markets', error); 
     const message = error instanceof Error && error.name === 'TimeoutError' ? 'DEX market request timed out.' : error instanceof Error ? error.message : 'Could not load DEX markets.';
     return NextResponse.json({ error: message }, { status: 502 });
   }

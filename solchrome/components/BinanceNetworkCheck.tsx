@@ -41,10 +41,10 @@ export default function BinanceNetworkCheck({ coin, mint }: { coin: string; mint
   }
 
   return <div className="binance-network-check">
-    <button type="button" className="network-check-btn" onClick={check} disabled={loading}>
+    <button type="button" className="btn sm" onClick={check} disabled={loading}>
       {loading ? 'Checking…' : 'Verify Solana network'}
     </button>
-    {error && <small className="network-check-error">{error}</small>}
+    {error && <small className="error">{error}</small>}
     {result && <div className="network-check-result">
       <strong>{result.configured === false ? 'API setup required' : result.transferReady ? 'Solana transfer verified' : 'Not transfer-ready'}</strong>
       <small>{result.message || 'No network status returned.'}</small>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logError } from '@/lib/logger';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 import { getSolanaContractAddress } from '@/lib/rwa-platform';
 
@@ -105,7 +106,8 @@ export async function GET(request: NextRequest) {
         }];
       });
     });
-  } catch {
+  } catch (error) {
+    logError('token-search', error, { part: 'poolError' });
     poolError = 'Solana on-chain pool search is unavailable for the configured CoinGecko plan or request.';
   }
 
@@ -154,7 +156,8 @@ export async function GET(request: NextRequest) {
         volume24hUsd: numeric(market?.total_volume),
       };
     });
-  } catch {
+  } catch (error) {
+    logError('token-search', error, { part: 'rwaError' });
     rwaError = 'Underlying RWA search is unavailable; indexed Solana pool results may still be shown.';
   }
 

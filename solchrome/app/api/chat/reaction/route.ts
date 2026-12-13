@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { withSession } from '@/lib/auth';
+import { logError } from '@/lib/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,27 +14,26 @@ function config() {
 export async function POST(request: NextRequest) {
   const db = config();
   if (!db) return NextResponse.json({ error: 'Shared chat is not configured.' }, { status: 503 });
-  try {
+  return withSession(request, 'react', async session => {
     const body = await request.json();
     const messageId = String(body.messageId || '');
-    const userKey = String(body.userKey || '').trim().slice(0, 80);
+    const userKey = String(session?.userId || body.userKey || '').trim().slice(0, 80);
     const reaction = body.reaction === 'dislike' ? 'dislike' : body.reaction === 'like' ? 'like' : '';
     if (!messageId || !userKey || !reaction) return NextResponse.json({ error: 'Invalid reaction.' }, { status: 400 });
-    const response = await fetch(db.url + '/rest/v1/chat_reactions?on_conflict=message_id,user_key', {
+    const send = (path: string, payload: unknown, prefer: string) => fetch(db.url + '/rest/v1/' + path, {
       method: 'POST',
-      headers: {
-        apikey: db.key,
-        Authorization: 'Bearer ' + db.key,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      },
-      body: JSON.stringify({ message_id: messageId, user_key: userKey, reaction }),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10000),
+      headers: { apikey: db.key, Authorization: 'Bearer ' + (session?.accessToken || db.key), 'Content-Type': 'application/json', Prefer: prefer },
+      body: JSON.stringify(payload), cache: 'no-store', signal: AbortSignal.timeout(10000),
     });
+    let response = await send('rpc/set_reaction', { p_message: messageId, p_user: userKey, p_reaction: reaction }, 'return=minimal');
+    // The function does not exist until supabase-chat-moderation.sql has been run.
+    if (response.status === 404) {
+      response = await send('chat_reactions?on_conflict=message_id,user_key', { message_id: messageId, user_key: userKey, reaction }, 'resolution=merge-duplicates,return=minimal');
+    }
     if (!response.ok) throw new Error('Could not save reaction.');
     return NextResponse.json({ ok: true });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not save reaction.' }, { status: 502 });
-  }
+  }, error => {
+    logError('chat/reaction', error);
+    return NextResponse.json({ error: 'Could not save reaction.' }, { status: 502 });
+  });
 }

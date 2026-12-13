@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logError } from '@/lib/logger';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 
 export const runtime = 'nodejs';
@@ -12,6 +13,7 @@ async function coinGeckoJson(path: string) {
   if (!response.ok) throw new Error(`CoinGecko Solana trending pools returned HTTP ${response.status}.`);
   return response.json();
 }
+const SOL = 'So11111111111111111111111111111111111111112';
 const stableSymbols = new Set(['USDC','USDT','USDS','DAI','USDE','USDG','FDUSD','PYUSD']);
 const wrappedCoinIdsBySymbol: Record<string, Set<string>> = {
   WETH: new Set(['weth']),
@@ -35,18 +37,20 @@ export async function GET(request: Request) {
     for (const pool of (Array.isArray(data.data) ? data.data : []) as Resource[]) {
       const attr = pool.attributes || {};
       const liquidity = Number(attr.reserve_in_usd || 0), volume = Number(attr.volume_usd?.h24 || 0);
-      if (!Number.isFinite(liquidity) || liquidity < 1_000_000) continue;
+      if (!Number.isFinite(liquidity) || liquidity < 100_000) continue;
       const baseId = pool.relationships?.base_token?.data?.id || '', quoteId = pool.relationships?.quote_token?.data?.id || '';
       const dexId = pool.relationships?.dex?.data?.id || '';
       const poolAddress = String(attr.address || pool.id?.split('_').slice(1).join('_') || '');
       const dex = includedById.get(dexId)?.attributes?.name || dexId || 'Solana DEX';
-      for (const tokenId of [baseId, quoteId]) {
-        if (!tokenId.startsWith('solana_')) continue;
+      // A pool's figures describe the token being traded, not the SOL or dollars it is paired with.
+      const subject = [baseId, quoteId].filter(id => id.startsWith('solana_') && !stableSymbols.has(String(includedById.get(id)?.attributes?.symbol || '').toUpperCase()))
+        .sort((a, b) => Number(a === 'solana_' + SOL) - Number(b === 'solana_' + SOL))[0];
+      for (const tokenId of subject ? [subject] : []) {
         const tokenAttr = includedById.get(tokenId)?.attributes || {};
         const mint = String(tokenAttr.address || tokenId.split('_').slice(1).join('_') || '');
         const symbol = String(tokenAttr.symbol || '').toUpperCase();
         const coingeckoId = String(tokenAttr.coingecko_coin_id || '');
-        if (!mint || stableSymbols.has(symbol)) continue;
+        if (!mint) continue;
         const verifiedWrappedCoinIds = wrappedCoinIdsBySymbol[symbol];
         if (verifiedWrappedCoinIds && (!verifiedWrappedCoinIds.has(coingeckoId) || liquidity < 5_000_000)) continue;
         const isBase = tokenId === baseId, price = Number(isBase ? attr.base_token_price_usd : attr.quote_token_price_usd);
@@ -61,7 +65,7 @@ export async function GET(request: Request) {
     }
     const coins = [...assets.values()].slice(0,20);
     return NextResponse.json({ coins, network: 'solana', source: 'CoinGecko Onchain API / GeckoTerminal', fetchedAt: new Date().toISOString(),
-      filters: { minPoolLiquidityUsd: 1_000_000, minWrappedPoolLiquidityUsd: 5_000_000, verifiedWrappedAssets: Object.fromEntries(Object.entries(wrappedCoinIdsBySymbol).map(([symbol, ids]) => [symbol, [...ids]])), chain: 'Solana' }, message: coins.length ? '' : 'No trending Solana assets with a pool of at least $1M were returned.' },
+      filters: { minPoolLiquidityUsd: 100_000, minWrappedPoolLiquidityUsd: 5_000_000, verifiedWrappedAssets: Object.fromEntries(Object.entries(wrappedCoinIdsBySymbol).map(([symbol, ids]) => [symbol, [...ids]])), chain: 'Solana' }, message: coins.length ? '' : 'No trending Solana assets with a pool of at least $100k were returned.' },
       { headers: { 'Cache-Control': forceRefresh ? 'no-store' : 'public, s-maxage=30, stale-while-revalidate=60' } });
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Solana trending feed unavailable' }, { status: 502 }); }
+  } catch (error) { logError('trending', error); return NextResponse.json({ error: error instanceof Error ? error.message : 'Solana trending feed unavailable' }, { status: 502 }); }
 }

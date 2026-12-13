@@ -1,185 +1,55 @@
-'use client';
+import Link from 'next/link';
+import LiveStrip from '@/components/LiveStrip';
+import SiteFrame from '@/components/SiteFrame';
+import { alertsConfig } from '@/lib/alert-store';
 
-import { useEffect, useRef, useState } from 'react';
-import MarketScanner from '@/components/MarketScanner';
-import AssetDiscovery from '@/components/AssetDiscovery';
-import SolanaTokenSearch from '@/components/SolanaTokenSearch';
-import MarketOpportunityDashboard from '@/components/MarketOpportunityDashboard';
-import RiskReport from '@/components/RiskReport';
-import SolChart from '@/components/SolChart';
-import ApiStatus from '@/components/ApiStatus';
-import CommunityChat from '@/components/CommunityChat';
-import TrendingTokens, { type TrendingCoin } from '@/components/TrendingTokens';
+// Telegram is only promised when this server can deliver it.
+const alertKind = alertsConfig() ? 'browser or Telegram alert' : 'browser alert';
 
-
-type PriceResponse = { price?: number; source?: string; error?: string };
-type WhaleAlert = { wallet: string; label: string; walletTags: string[]; walletType?: string; signature: string; type: string; direction: string; tokenName: string; tokenSymbol: string; tokenAddress: string; solAmount: number; estimatedUsd: number; timestamp: string | null; description: string; venue?: string };
-type TrendingResponse = { coins?: TrendingCoin[]; error?: string };
-type DashboardView = 'Overview' | 'Markets' | 'Alerts' | 'CA Scanner' | 'Community';
-const dashboardViews: { id: DashboardView; icon: string }[] = [
-  { id: 'Overview', icon: '◫' },
-  { id: 'Markets', icon: '⇄' },
-  { id: 'Alerts', icon: '◉' },
-  { id: 'CA Scanner', icon: '⬡' },
-  { id: 'Community', icon: '◌' },
+const features = [
+  ['Arbitrage estimates', 'Walk real order books on exchanges and compare them with Jupiter routes, for the trade size you choose.', '/arbitrage'],
+  ['Whale activity', 'See large buys and sells in busy Solana pools, grouped by wallet, with stablecoin swaps removed.', '/whales'],
+  ['Token safety', 'Check mint and freeze authority, holder concentration and RugCheck risk flags before you touch a token.', '/scanner'],
+  ['Markets', 'Search Solana tokens and tokenized stocks, ETFs and commodities by name, ticker or mint address.', '/markets'],
+  ['Wallet history', 'Open any wallet from a whale trade to see what it recently gained and lost.', '/whales'],
+  ['Watchlist alerts', 'Watch up to five tokens and get a ' + alertKind + ' when the estimated profit passes your threshold.', '/arbitrage'],
 ];
-const priceRefreshSeconds = 1;
-const money = (n: number) => n ? n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1 ? 5 : 2 }) : '—';
+const steps = [
+  ['Find', 'Search any indexed Solana token, or start from the market radar.'],
+  ['Compare', 'Open its page to see the chart, DEX pools, exchange prices and estimated result.'],
+  ['Watch', 'Add up to five tokens and get a ' + alertKind + ' when your threshold is met.'],
+];
+const questions = [
+  ['Does SolChrome trade for me?', 'No. It never connects to a wallet or places an order. It shows estimates so you can decide.'],
+  ['Are the opportunities guaranteed?', 'No. Prices move, books change, and transfer and withdrawal costs are not included. A small estimated profit can easily become a loss.'],
+  ['Do I need an account?', 'No. Your watchlist is stored in your own browser.'],
+  ['Which tokens are covered?', 'Tokens with data indexed by CoinGecko. It is not a list of every mint on Solana.'],
+];
 
-export default function Home() {
-  const [solPrice, setSolPrice] = useState(0);
-  const [priceSource, setPriceSource] = useState('Connecting');
-  const [lastUpdated, setLastUpdated] = useState('Waiting for data');
-  const priceRequestInFlight = useRef(false);
-  const [activeTab, setActiveTab] = useState<DashboardView>('Overview');
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-
-  useEffect(() => {
-    const savedTheme = window.localStorage.getItem('solchrome-theme');
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      setTheme(savedTheme);
-      document.documentElement.dataset.theme = savedTheme;
-    }
-  }, []);
-
-  function toggleTheme() {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-    window.localStorage.setItem('solchrome-theme', nextTheme);
-  }
-  const [selectedMarketMint, setSelectedMarketMint] = useState('');
-  const [mint, setMint] = useState('');
-  const [risk, setRisk] = useState<any>(null);
-  const [riskLoading, setRiskLoading] = useState(false);
-  const [riskError, setRiskError] = useState('');
-  const [whales, setWhales] = useState<WhaleAlert[]>([]);
-  const [whaleMessage, setWhaleMessage] = useState('Loading Solana pool trades and wallet labels…');
-  const [whaleError, setWhaleError] = useState('');
-  const [whalePartial, setWhalePartial] = useState(false);
-  const [whaleThreshold, setWhaleThreshold] = useState(100000);
-  const [trending, setTrending] = useState<TrendingCoin[]>([]);
-  const [trendingMessage, setTrendingMessage] = useState('Loading trending markets…');
-  const [trendingRefreshing, setTrendingRefreshing] = useState(false);
-
-  async function refreshPrices() {
-    if (priceRequestInFlight.current) return;
-    priceRequestInFlight.current = true;
-    try {
-      const r = await fetch('/api/price', { cache: 'no-store' });
-      const data: PriceResponse = await r.json();
-      if (!r.ok || !data.price) throw new Error(data.error || 'Price feed unavailable');
-      setSolPrice(data.price);
-      setPriceSource(data.source || 'Live feed');
-      setLastUpdated(new Date().toLocaleTimeString());
-    } catch (e) {
-      setPriceSource('Unavailable');
-      setLastUpdated(e instanceof Error ? e.message : 'Could not load price');
-    } finally { priceRequestInFlight.current = false; }
-  }
-
-  async function refreshWhales() {
-    try {
-      const r = await fetch('/api/whales', { cache: 'no-store' });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || 'Whale feed unavailable');
-      setWhales(d.alerts || []); setWhaleMessage(d.message || ''); setWhaleThreshold(d.thresholdUsd || 100000); setWhalePartial(Number(d.failedTradeFeeds) > 0); setWhaleError('');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to load CoinGecko Solana trade activity.';
-      setWhaleMessage(message); setWhaleError(message); setWhalePartial(false);
-    }
-  }
-
-  async function refreshTrending(forceRefresh = false) {
-    if (forceRefresh) setTrendingRefreshing(true);
-    try {
-      const r = await fetch(forceRefresh ? '/api/trending?refresh=1' : '/api/trending', { cache: 'no-store' });
-      const d: TrendingResponse = await r.json();
-      if (!r.ok) throw new Error(d.error || 'Trending feed unavailable');
-      setTrending(d.coins || []); setTrendingMessage(d.coins?.length ? '' : 'No trending assets returned.');
-    } catch (e) {
-      setTrendingMessage(e instanceof Error ? e.message : 'Trending feed unavailable.');
-    } finally {
-      if (forceRefresh) setTrendingRefreshing(false);
-    }
-  }
-
-  useEffect(() => {
-    refreshPrices(); refreshWhales(); refreshTrending();
-    const priceTimer = setInterval(refreshPrices, priceRefreshSeconds * 1000);
-    const whaleTimer = setInterval(refreshWhales, 60000);
-    const trendingTimer = setInterval(refreshTrending, 300000);
-    return () => { clearInterval(priceTimer); clearInterval(whaleTimer); clearInterval(trendingTimer); };
-  }, []);
-
-  const priceLabel = solPrice ? money(solPrice) : 'Loading…';
-
-  function selectAssetMint(value: string) {
-    setSelectedMarketMint(value);
-    setMint(value);
-  }
-
-  function navigateTo(view: DashboardView) {
-    setActiveTab(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  async function checkRisk(e: React.FormEvent) {
-    e.preventDefault(); setRiskLoading(true); setRisk(null); setRiskError('');
-    try { const r = await fetch(`/api/rugcheck?mint=${encodeURIComponent(mint.trim())}`); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not check token'); setRisk(d); }
-    catch (e) { setRiskError(e instanceof Error ? e.message : 'Request failed'); }
-    finally { setRiskLoading(false); }
-  }
-
-
-  return <main className="shell">
-    <aside className="sidebar">
-      <a className="brand" href="#top"><span className="brand-mark">S</span><span>sol<span className="brand-light">chrome</span><small>ON-CHAIN MARKET INTELLIGENCE</small></span></a>
-      <div className="side-label">WORKSPACE</div>
-      {dashboardViews.map(view => <button key={view.id} type="button" title={view.id} aria-current={activeTab === view.id ? 'page' : undefined} onClick={() => navigateTo(view.id)} className={`nav-item ${activeTab === view.id ? 'selected' : ''}`}><span>{view.icon}</span>{view.id}</button>)}
-      <div className="sidebar-bottom"><div className="network-dot"/> Solana Mainnet <span className="online">●</span><p>Built for traders who value clarity.</p><span className="version">SOLCHROME · EARLY ACCESS</span></div>
-    </aside>
-    <section className="main-area" id="top">
-      <header className="topbar"><div><span className="breadcrumb">Workspace</span><span className="slash">/</span><strong>{activeTab}</strong></div><div className="top-actions"><button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><span className="live-indicator"><i/> LIVE DATA</span></div></header>
-      <div className="content">
-        {activeTab === 'Overview' && <>
-          <section className="hero"><div><div className="eyebrow"><span/> SOLANA MARKET INTELLIGENCE</div><h1>Find the edge.<br/><em>Before the market does.</em></h1><p>Review Solana markets, monitor wallet activity, and use focused workspaces for each task.</p><div className="hero-actions"><button type="button" className="primary-btn" onClick={() => navigateTo('Markets')}>Explore markets <span>↗</span></button><button type="button" className="text-link" onClick={() => navigateTo('Alerts')}>View whale activity →</button></div></div><div className="hero-orbit"><div className="orbit-ring ring-one"/><div className="orbit-ring ring-two"/><div className="orbit-core">◎<small>SOL</small></div><span className="orbit-tag tag-one">DEX DATA</span><span className="orbit-tag tag-two">ON-CHAIN</span><span className="orbit-tag tag-three">LIVE</span></div></section>
-          <div className="section-heading"><div><div className="eyebrow">MARKET SNAPSHOT</div><h2>Market overview</h2></div></div>
-          <section className="stats-grid !grid-cols-3 max-[1050px]:!grid-cols-2">
-            <article className="stat-card featured"><div className="stat-top"><span>SOL / USD</span><span className="stat-icon">◎</span></div><div className="stat-value">{priceLabel}</div><div className="stat-foot"><span className="positive">● {priceSource}</span><span>Checked {lastUpdated}</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>NETWORK</span><span className="stat-icon">⌘</span></div><div className="stat-value">Solana</div><div className="stat-foot"><span className="positive">● Mainnet</span><span>Chain selected</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>DATA STATUS</span><span className="stat-icon">⌁</span></div><div className="stat-value small-value">{priceSource === 'Unavailable' ? 'Offline' : priceSource === 'Connecting' ? 'Connecting' : 'Connected'}</div><div className="stat-foot"><span className={priceSource === 'Unavailable' ? 'negative' : 'positive'}>● {priceSource === 'Unavailable' ? 'Check API key' : 'Price feed'}</span><span>Source status</span></div></article>
-          </section>
-          <SolChart />
-          <TrendingTokens coins={trending} message={trendingMessage} refreshing={trendingRefreshing} onRefresh={() => refreshTrending(true)} />
-          <ApiStatus />
-        </>}
-
-        {activeTab === 'Markets' && <>
-          <div className="view-heading"><div className="eyebrow">MARKET WORKSPACE</div><h1>Discover & compare</h1><p>Explore Solana assets, inspect token markets, and compare DEX and CEX opportunities.</p></div>
-          <AssetDiscovery onSelectMint={selectAssetMint} />
-          <SolanaTokenSearch onSelectMint={selectAssetMint} />
-          <MarketOpportunityDashboard onSelectMint={selectAssetMint} />
-          <MarketScanner selectedMint={selectedMarketMint} />
-          <article className="panel scanner-panel"><div className="panel-head"><div><div className="eyebrow">ARBITRAGE SCANNER</div><h2>Spread opportunities</h2><p>Potential buy-low / sell-high routes.</p></div><span className="module-letter">M</span></div><div className="scanner-method"><div className="empty-icon">⌁</div><strong>Indicative spread detection is live</strong><p>The DEX comparison above identifies the cheapest and most expensive qualifying pools. A spread is not a guaranteed trade: final execution must include pool fees, slippage, price impact, network costs and a fresh Jupiter quote.</p><a href="#markets">Open live DEX comparison →</a><span className="muted-chip">GROSS SPOT SPREAD · NOT NET PROFIT</span></div></article>
-        </>}
-
-        {activeTab === 'Alerts' && <>
-          <div className="view-heading"><div className="eyebrow">ON-CHAIN MONITORING</div><h1>Whale alerts</h1><p>Recent large Solana token purchases identified from on-chain pool trades.</p></div>
-          <article className="panel whale-panel" id="whales"><div className="panel-head"><div><div className="eyebrow">SOLANA BUY-SIDE WHALE MONITOR</div><h2>Large token purchases</h2><p>On-chain buys of at least $100,000 across monitored high-liquidity Solana pools.</p></div><span className="module-letter purple">◎</span></div>{whaleError && <p className="error-text">{whaleError}</p>}{whales.length ? <><div className="alert-meta">Buy threshold {money(whaleThreshold)} · CoinGecko Onchain trades + Helius wallet enrichment · {whaleMessage}</div><div className="alert-list">{whales.slice(0,12).map(w=><div className="alert-row whale-buy-row" key={w.signature + ':' + w.tokenAddress}><span className="alert-avatar">◎</span><span><strong>{w.label} · Bought {w.tokenSymbol || w.tokenName}</strong><small>{w.tokenName} · {w.walletType || 'Wallet'}{w.walletTags.length ? ' · '+w.walletTags.slice(0,3).join(', ') : ''}</small><small><a href={'https://solscan.io/account/'+w.wallet} target="_blank" rel="noreferrer">Wallet ↗</a> · <a href={'https://solscan.io/tx/'+w.signature} target="_blank" rel="noreferrer">Transaction ↗</a> · {w.timestamp ? new Date(w.timestamp).toLocaleString() : 'Recent'}</small></span><b>{money(w.estimatedUsd)}</b></div>)}</div></> : <div className="empty-state compact"><div className="empty-icon">◉</div><strong>{whaleError ? 'Whale feed unavailable' : whalePartial ? 'Partial whale scan' : 'No $100K+ purchases found in the latest monitored pools'}</strong><p>{whaleMessage}</p></div>}</article>
-        </>}
-        {activeTab === 'CA Scanner' && <>
-          <div className="view-heading"><div className="eyebrow">TOKEN RESEARCH TOOL</div><h1>Contract address scanner</h1><p>Paste a Solana token mint to inspect its risk signals before researching or interacting with it.</p></div>
-          <section className="tools-grid">
-            <article className="panel" id="safety"><div className="panel-head"><div><div className="eyebrow">SOLANA CA SCANNER</div><h2>Token contract scanner</h2><p>Inspect a token by its Solana contract address (mint).</p></div><span className="tool-icon">⬡</span></div><form className="inline-form" onSubmit={checkRisk}><input value={mint} onChange={e=>setMint(e.target.value)} placeholder="Paste token mint address" required/><button disabled={riskLoading}>{riskLoading ? 'Checking…' : 'Scan contract'}</button></form>{riskError && <p className="error-text">{riskError}</p>}{risk && <RiskReport report={risk} />}<p className="fine-print">Risk indicators are informational and do not guarantee that a token is safe.</p></article>
-          </section>
-        </>}
-        {activeTab === 'Community' && <>
-          <div className="view-heading"><div className="eyebrow">COMMUNITY</div><h1>Market chat</h1><p>Discuss market activity with the SolChrome community.</p></div>
-          <CommunityChat />
-        </>}
-        <footer><span>◎ SOLCHROME</span><span>Find Arbitrage. Follow Whales. Trade Smarter.</span><span>Early access · Solana Mainnet</span></footer>
-      </div>
+export default function Landing() {
+  return <SiteFrame>
+    <section className="hero">
+      <span className="eyebrow">Solana market intelligence</span>
+      <h1>See the spread.<em>Know the catch.</em></h1>
+      <p>Compare Solana prices across DEXs and exchanges, follow large trades and check token risks, with the costs left out clearly stated.</p>
+      <div className="row"><Link className="btn primary" href="/app">Open the app</Link><Link className="btn" href="/docs">How estimates work</Link></div>
     </section>
-  </main>;
+    <LiveStrip />
+    {['dark', 'light'].map(theme => <picture key={theme} className={'shot ' + theme}>
+      <source media="(max-width: 600px)" srcSet={'/screenshot-' + theme + '-phone.png'} width={780} height={1300} />
+      <img src={'/screenshot-' + theme + '.png'} width={1280} height={800} loading="lazy" alt="SolChrome comparing exchange prices and showing the estimated result after fees" />
+    </picture>)}
+    <section className="section" id="features"><h2>What you can do</h2><div className="cards">
+      {features.map(([title, text, href]) => <article className="panel" key={title}><h3>{title}</h3><p className="muted">{text}</p><p><Link href={href}>Open →</Link></p></article>)}
+    </div></section>
+    <section className="section" id="how"><h2>How it works</h2><div className="cards">
+      {steps.map(([title, text], index) => <article className="panel" key={title}><span className="eyebrow">Step {index + 1}</span><h3>{title}</h3><p className="muted">{text}</p></article>)}
+    </div></section>
+    <section className="section"><h2>Where the data comes from</h2>
+      <p className="muted">CoinGecko and GeckoTerminal for tokens, pools and trades. Public order books from supported exchanges. Jupiter for route quotes, DexScreener for pool pairs, RugCheck and Solana RPC for safety checks, and Helius for wallet history.</p></section>
+    <section className="section"><h2>What it does not do</h2>
+      <p className="muted">It does not trade, hold funds or promise profit. Estimates leave out transfer and withdrawal fees, deposit availability, network fees, delay and tax.</p></section>
+    <section className="section" id="questions"><h2>Questions</h2>{questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p className="muted">{answer}</p></details>)}</section>
+    <section className="section hero"><h2>Start with any token</h2><div className="row"><Link className="btn primary" href="/markets">Browse markets</Link></div></section>
+  </SiteFrame>;
 }

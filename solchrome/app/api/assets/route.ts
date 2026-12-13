@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { logError } from '@/lib/logger';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 import { getSolanaContractAddress } from '@/lib/rwa-platform';
 
@@ -177,7 +178,7 @@ export async function GET() {
       message: assets.length ? '' : 'CoinGecko did not return Solana ecosystem assets with explicit Solana contract addresses.',
       limitations: 'The token catalogue covers up to five CoinGecko Solana ecosystem market pages (up to 1,250 ranked candidates) with explicit Solana platform mappings, plus a bounded top-20 tokenized-RWA sample. Coverage depends on CoinGecko categorisation and platform metadata; it cannot guarantee every Solana mint or every exchange listing. Exchange support and Solana deposit/withdrawal availability must be checked separately.',
     }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' } });
-  } catch (error) {
+  } catch (error) { logError('assets', error); 
     const status = (error as Error & { status?: number }).status;
     const message = error instanceof Error && error.name === 'TimeoutError'
       ? 'CoinGecko Solana asset discovery timed out. Please retry shortly.'
