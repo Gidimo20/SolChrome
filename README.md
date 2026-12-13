@@ -9,7 +9,7 @@
 Real order books. Fees included. Missing data never shown as good news.
 
 [![CI](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml/badge.svg?branch=main)](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml)
-[![Tests](https://img.shields.io/badge/tests-102%20passing-22C55E?style=flat)](#tested-not-claimed)
+[![Tests](https://img.shields.io/badge/tests-104%20passing-22C55E?style=flat)](#tested-not-claimed)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-solchrome.vercel.app-000000?style=flat)](https://solchrome.vercel.app)
 [![Read only](https://img.shields.io/badge/wallet-view%20only-2F6D16?style=flat)](#trust-model)
@@ -66,7 +66,7 @@ left out:     transfer and withdrawal costs, network fees, delay, tax (always st
 
 |        |                                                                 |
 | ------ | --------------------------------------------------------------- |
-| **102** | automated tests passing: 48 logic and route tests, 54 browser tests |
+| **104** | automated tests passing: 48 logic and route tests, 56 browser tests |
 | **11** | exchanges with live order books                                 |
 | **5%** | widest pool gap shown; anything wider is treated as bad data    |
 | **0**  | signatures requested, funds held or trades placed               |
@@ -187,7 +187,7 @@ API keys stay on the server. The sums live in [`solchrome/lib/`](solchrome/lib) 
 
 ## Tested, not claimed
 
-**102 automated tests pass**: 48 logic and route tests (`npm test`) and 54 browser tests
+**104 automated tests pass**: 48 logic and route tests (`npm test`) and 56 browser tests
 (`npm run test:e2e`, desktop and phone). CI runs them on every push, with lint, typecheck and the
 production build. They need no keys, and the network is faked so results don't depend on providers being up.
 
@@ -223,7 +223,8 @@ production build. They need no keys, and the network is faked so results don't d
 | Prices, charts, search, estimates, pools, whales, wallet history | Works with a CoinGecko key, plus a Helius key for wallet history |
 | Browser alerts | Work while the site is open |
 | Chat | Posting and reactions work after `supabase-chat.sql`; reporting also needs `supabase-chat-moderation.sql` |
-| Telegram alerts, chat sign-in, shared rate limits, Binance network check | Built, and off until their settings are added |
+| Telegram alerts, chat sign-in, Binance network check | Built, and off until their settings are added |
+| Shared rate limits | Work after `supabase-rate-limits.sql`; until then each server counts separately |
 | Wallet labels | Need a Helius plan that includes them |
 | Terms and privacy pages | Drafts that need professional review |
 
@@ -263,7 +264,7 @@ What each secret allows if leaked, and what isn't defended: [THREAT_MODEL.md](so
 
 - **App:** Next.js 15 · React 19 · TypeScript · Tailwind CSS
 - **Data:** CoinGecko · GeckoTerminal · Jupiter · DexScreener · RugCheck · Helius · 11 public exchange APIs
-- **Storage and alerts:** Supabase · Telegram · Upstash Redis (optional)
+- **Storage and alerts:** Supabase · Telegram
 - **Tests and CI:** node:test · Playwright · ESLint · GitHub Actions
 - **Hosting:** Vercel
 
@@ -335,7 +336,7 @@ npm run lint && npm run typecheck && npm test && npm run build && npm run test:e
 <details>
 <summary><b>Optional extras</b></summary>
 
-- **Shared rate limits:** set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Without them, each server counts separately.
+- **Shared rate limits:** run `supabase-rate-limits.sql` in Supabase. Until then, each server counts separately.
 - **Contact address:** set `NEXT_PUBLIC_CONTACT_EMAIL`, then redeploy. It appears on the Terms and Privacy pages.
 
 </details>

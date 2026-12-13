@@ -18,7 +18,7 @@ export default function Page() {
     <h2>What stays in your browser</h2>
     <p>Your theme, watchlist, connected wallet address and chat ID are kept in local storage. Clearing your browser data removes them.</p>
     <h2>Technical data</h2>
-    <p>Your IP address is kept for about a minute to limit request rates, in server memory or in a rate-limit database run by Upstash. Our hosting provider keeps its own request logs. There are no advertising or analytics trackers in the app.</p>
+    <p>Your IP address is kept for about a minute to limit request rates, in server memory or, in a scrambled form, in our Supabase database, where an expired entry may stay until the next visitor arrives. Our hosting provider keeps its own request logs. There are no advertising or analytics trackers in the app.</p>
     <h2>Other services</h2>
     <p>Market data providers are contacted by our server. When you open a wallet page, that wallet address is sent to Helius or a public Solana server. Your browser loads fonts from Google and token images from data providers, and connects to Binance for live prices, so those services can see your IP address.</p>
     <h2>Removal requests</h2>

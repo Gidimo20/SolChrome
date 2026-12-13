@@ -21,6 +21,9 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 textarea{resize:vertical}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--accent);text-decoration:none}
+.btn.up{color:var(--accent)}.btn.down{color:var(--down)}.btn.warn{color:var(--warn)}
+.btn:is(.up,.down,.warn):hover{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,var(--raised))}
+.btn:is(.up,.down,.warn):focus-visible{outline-color:currentColor}
 .btn:disabled{opacity:.6;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.sm{min-height:32px;padding:4px 10px;font-size:12px}

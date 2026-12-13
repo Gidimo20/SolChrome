@@ -247,3 +247,11 @@ test('a refused wallet request says so and connects nothing', async ({ page }) =
   await page.getByRole('button', { name: /Solflare/ }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'The request was closed in Solflare.' })).toBeVisible();
 });
+
+test('like, dislike and report each have their own colour', async ({ page }) => {
+  await page.route('**/api/chat', route => route.fulfill({ json: { messages: [{ id: 'm1', author_name: 'Ada', content: 'Hello', created_at: '2026-12-01T10:00:00Z', reactions: { like: 2, dislike: 1 } }] } }));
+  await page.goto('/community');
+  const colour = (name: string) => page.getByRole('button', { name }).evaluate(button => getComputedStyle(button).color);
+  expect(new Set([await colour('Like 2'), await colour('Dislike 1'), await colour('Report')]).size).toBe(3);
+  await noSidewaysScroll(page);
+});

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { visitorIp } from '@/lib/rate-limit';
+import { takeToken, visitorIp } from '@/lib/rate-limit';
 import { takeSharedToken } from '@/lib/shared-limit';
 
 // Requests per minute for each visitor. Writes are much tighter than reads.
@@ -23,7 +23,9 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const rule = limits.find(([prefix, method]) => path.startsWith(prefix) && request.method === method);
   if (!rule) return NextResponse.next();
-  const { allowed, retryAfterSeconds } = await takeSharedToken(visitorIp(request.headers) + ' ' + rule[0] + ' ' + rule[1], rule[2], 60_000);
+  // Writes and costly lookups share one count across servers. Other requests are counted in memory, which adds no delay.
+  const take = rule[0] === '/api/' ? takeToken : takeSharedToken;
+  const { allowed, retryAfterSeconds } = await take(visitorIp(request.headers) + ' ' + rule[0] + ' ' + rule[1], rule[2], 60_000);
   if (allowed) return NextResponse.next();
   return NextResponse.json(
     { error: 'Too many requests. Please wait a moment and try again.' },

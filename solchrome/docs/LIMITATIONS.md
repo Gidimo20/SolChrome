@@ -4,7 +4,7 @@
 - Estimates are snapshots and not atomic. USD, USDT and USDC are treated as one dollar.
 - Coverage depends on what CoinGecko indexes. Whale activity covers up to 12 busy pools, not the chain.
 - The on-chain scanner fallback has no liquidity check or risk score.
-- Without Upstash, rate limits are counted per server instance, not globally.
+- Until `supabase-rate-limits.sql` is run, rate limits are counted per server instance, not globally. Ordinary reads are always counted that way.
 - The watchlist and browser alerts work only while the site is open. Telegram alerts run without it.
 - Unless `CHAT_REQUIRE_SIGN_IN` is on, names can be impersonated and votes stuffed with made-up keys. Reports are counted once per connection, so people sharing one count as one.
 - Until `supabase-chat-moderation.sql` is run, reporting does not work, reaction keys stay readable and counts are capped.

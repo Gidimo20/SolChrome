@@ -1,6 +1,7 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import ChatSignIn from './ChatSignIn';
+import Icon from './Icon';
 import { usePolling } from '@/hooks/usePolling';
 
 type Message = { id: string; author_name: string; content: string; created_at: string; reactions: { like: number; dislike: number } };
@@ -74,9 +75,9 @@ export default function CommunityChat() {
         <div className="row between"><strong>{message.author_name}</strong><time className="small muted">{new Date(message.created_at).toLocaleString()}</time></div>
         <div>{message.content}</div>
         <div className="row">
-          <button type="button" className="btn sm" onClick={() => react(message.id, 'like')}>▲ {message.reactions?.like || 0} like</button>
-          <button type="button" className="btn sm" onClick={() => react(message.id, 'dislike')}>▼ {message.reactions?.dislike || 0} dislike</button>
-          <button type="button" className="btn sm" onClick={() => report(message.id)}>Report</button>
+          <button type="button" className="btn sm up" onClick={() => react(message.id, 'like')}><Icon name="like" size={15} />Like {message.reactions?.like || 0}</button>
+          <button type="button" className="btn sm down" onClick={() => react(message.id, 'dislike')}><Icon name="dislike" size={15} />Dislike {message.reactions?.dislike || 0}</button>
+          <button type="button" className="btn sm warn" onClick={() => report(message.id)}><Icon name="flag" size={15} />Report</button>
         </div>
       </article>)}
       {!messages?.length && <div className="empty">{messages ? 'No messages yet.' : 'Loading…'}</div>}
