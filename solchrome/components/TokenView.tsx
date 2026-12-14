@@ -50,8 +50,8 @@ export default function TokenView({ mint }: { mint: string }) {
         <div className="stat">Market cap<strong>{compactUsd(token.marketCapUsd)}</strong></div>
       </div>}
     </section>
-    {token?.coingeckoId && <PriceChart coinId={token.coingeckoId} title={token.symbol + ' price'} />}
     <ArbitragePanel mint={mint} />
+    {token?.coingeckoId && <PriceChart coinId={token.coingeckoId} title={token.symbol + ' price'} />}
     <DexPools mint={mint} />
     <Scanner mint={mint} />
     <WhaleList mint={mint} />
