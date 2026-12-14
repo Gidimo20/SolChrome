@@ -4,7 +4,7 @@
 | Secret | If leaked |
 |---|---|
 | CoinGecko, Jupiter, Helius keys | Someone else uses the quota or bill. Rotate the key. |
-| Supabase service role key | Full database access. Server only, needed for alerts. |
+| Supabase service role key | Full database access. Server only, needed for alerts and the Reality check scoreboard. Only results the server quoted itself are written to the scoreboard. |
 | Telegram bot token | Messages can be sent as the bot. Revoke it in BotFather. |
 | Cron and webhook secrets | Fake alert runs or bot updates. Change them. |
 | Supabase anon key | Same access as any visitor, limited by row-level security. |

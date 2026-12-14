@@ -9,7 +9,7 @@
 Decentralized exchanges only. Real swap quotes. Missing data never shown as good news.
 
 [![CI](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml/badge.svg?branch=main)](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml)
-[![Tests](https://img.shields.io/badge/tests-118%20passing-22C55E?style=flat)](#tested-not-claimed)
+[![Tests](https://img.shields.io/badge/tests-124%20passing-22C55E?style=flat)](#tested-not-claimed)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-solchrome.vercel.app-000000?style=flat)](https://solchrome.vercel.app)
 [![Non-custodial](https://img.shields.io/badge/wallet-you%20approve%20every%20trade-2F6D16?style=flat)](#trust-model)
@@ -49,6 +49,7 @@ left out:     price moves between the swaps, failed transactions, MEV, rent, tax
 - **Large trades, read correctly.** A token sold for SOL is a sale, and wallets trading both ways are marked and hidden by default.
 - **Token safety that admits gaps.** If RugCheck can't answer, you see only on-chain facts and a note on what wasn't checked.
 - **Trade without leaving.** Both swaps go in one transaction that cancels itself if it would not pay.
+- **A scoreboard for the gap.** The Reality check counts how many gaps in CoinGecko’s pool prices a real route could still profit from.
 - **Alerts that don't nag.** One alert when a token crosses your threshold, and another only after it has dropped back.
 
 **Connecting a wallet is optional. SolChrome never holds funds or trades on its own: a trade happens only when you press “Make this trade” and approve it in your wallet.**
@@ -68,7 +69,7 @@ left out:     price moves between the swaps, failed transactions, MEV, rent, tax
 
 |        |                                                                 |
 | ------ | --------------------------------------------------------------- |
-| **118** | automated tests: 50 logic and route tests, 68 browser tests |
+| **124** | automated tests: 54 logic and route tests, 70 browser tests |
 | **60+** | Solana DEXs supported, the most relevant 3 to 4 quoted per token |
 | **5%** | widest pool gap shown; anything wider is treated as bad data    |
 | **0**  | funds or keys held, and trades made without your approval       |
@@ -85,6 +86,7 @@ curl -s "https://solchrome.vercel.app/api/asset-markets?mint=JUPyiwrYJFskUPiHa7h
 ## Contents
 
 - [Seen on live data](#seen-on-live-data)
+- [What CoinGecko powers](#what-coingecko-powers)
 - [Data sources in use](#data-sources-in-use)
 - [How an estimate works](#how-an-estimate-works)
 - [Architecture](#architecture)
@@ -118,6 +120,22 @@ part of a token's liquidity. That is why SolChrome shows net results instead of 
 
 In a check on 2026-12-13, every large trade in the monitored pools came from two wallets buying and
 selling the same tokens in nearly equal amounts. All were marked as two-way and hidden by default.
+
+---
+
+## What CoinGecko powers
+
+CoinGecko is how SolChrome finds tokens, sees gaps and describes the market. Jupiter supplies the swap quotes that test those gaps.
+
+| On screen | CoinGecko API endpoint |
+| --- | --- |
+| Reality check: the gap being tested | `/onchain/networks/solana/tokens/{mint}/pools` |
+| DEX pools and pool gap on each estimate | `/onchain/networks/solana/tokens/{mint}/pools` |
+| Market radar: which tokens to scan | `/search/trending`, `/onchain/networks/solana/trending_pools`, `/rwas/markets`, `/rwas/{id}`, `/coins/{id}` |
+| Large trades | `/onchain/pools/megafilter`, `/onchain/networks/solana/pools/{pool}/trades` |
+| Token page, wallet values | `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/multi/{mints}` |
+| Price charts, SOL price | `/coins/{id}/market_chart`, `/simple/price` |
+| Markets, overview, search | `/coins/markets`, `/coins/list`, `/search`, `/onchain/search/pools`, `/rwas/*` |
 
 ---
 
@@ -185,7 +203,7 @@ API keys stay on the server. The sums live in [`solchrome/lib/`](solchrome/lib) 
 
 ## Tested, not claimed
 
-**118 automated tests**: 50 logic and route tests (`npm test`) and 68 browser tests
+**124 automated tests**: 54 logic and route tests (`npm test`) and 70 browser tests
 (`npm run test:e2e`, desktop and phone). CI runs them on every push, with lint, typecheck and the
 production build. They need no keys, and the network is faked so results don't depend on providers being up.
 
@@ -224,6 +242,7 @@ production build. They need no keys, and the network is faked so results don't d
 | Browser alerts | Work while the site is open |
 | Chat | Posting and reactions work after `supabase-chat.sql`; reporting also needs `supabase-chat-moderation.sql` |
 | Telegram alerts, chat sign-in | Built, and off until their settings are added |
+| Reality check scoreboard | Off until `supabase-reality-check.sql` is run and `SUPABASE_SERVICE_ROLE_KEY` is set |
 | Shared rate limits | Work after `supabase-rate-limits.sql`; until then each server counts separately |
 | Wallet tags | Size and activity tags always work; wallet names need a Helius plan that includes them |
 | Terms and privacy pages | Drafts that need professional review |
@@ -307,12 +326,22 @@ npm run dev             # http://localhost:3000
 | `JUPITER_API_KEY` | Higher Jupiter limits (recommended: each estimate takes up to nine quotes) |
 | `SOLCHROME_NETWORK_COST_USD` | Default network fees for both swaps. `0.05` if blank |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Chat |
+| `SUPABASE_SERVICE_ROLE_KEY` | Reality check scoreboard and Telegram alerts (server only) |
 
 Run every check CI runs. Browser tests use your installed Chrome:
 
 ```bash
 npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
 ```
+
+<details>
+<summary><b>Set up the Reality check scoreboard</b></summary>
+
+1. In the Supabase SQL editor, run `supabase-reality-check.sql`.
+2. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the server, then redeploy.
+3. Open the Arbitrage page and let the radar run: each complete $1,000 check is counted.
+
+</details>
 
 <details>
 <summary><b>Set up chat</b></summary>

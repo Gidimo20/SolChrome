@@ -343,3 +343,14 @@ test('a losing route cannot be traded', async ({ page }) => {
   await page.goto('/token/' + mint);
   await expect(page.getByRole('button', { name: 'Make this trade' })).toBeDisabled();
 });
+
+test('the scoreboard shows how many gaps survived, and says so when it is off', async ({ page }) => {
+  await page.route('**/api/reality-check', route => route.fulfill({ json: { configured: true, windowHours: 24, checks: 12, tokens: 4, profitable: 1, medianGapUsd: 4.2, medianNetUsd: -1.3 } }));
+  await page.goto('/arbitrage');
+  await expect(page.getByText('Gaps checked')).toBeVisible();
+  await expect(page.getByText('of 12')).toBeVisible();
+  await page.unroute('**/api/reality-check');
+  await page.route('**/api/reality-check', route => route.fulfill({ json: { configured: false } }));
+  await page.reload();
+  await expect(page.getByText('The scoreboard is not switched on for this site yet.')).toBeVisible();
+});

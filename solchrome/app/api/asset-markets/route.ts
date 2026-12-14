@@ -7,6 +7,7 @@ import {
   SOLANA_USDC_MINT, type DexReference, type Quote,
 } from '@/lib/arbitrage';
 import { logError } from '@/lib/logger';
+import { recordCheck, toCheckRow } from '@/lib/reality-check';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,13 +47,16 @@ export async function GET(request: NextRequest) {
       }),
     });
 
+  const dexDexSpreads = getDexDexSpreads(dexMarkets);
+  await recordCheck(toCheckRow({ mint, spread: dexDexSpreads[0], estimate: result.estimate, rateLimited: result.rateLimited }));
+
   return NextResponse.json({
     mint,
     source: 'Jupiter single-DEX quotes + CoinGecko Onchain pools',
     fetchedAt: new Date().toISOString(),
     venuesQuoted: venues.map(venue => venue.name),
     dexMarkets,
-    dexDexSpreads: getDexDexSpreads(dexMarkets),
+    dexDexSpreads,
     estimate: result.estimate,
     rateLimited: result.rateLimited,
     warnings: [result.warning, poolWarning].filter(Boolean),

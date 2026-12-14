@@ -7,7 +7,7 @@ import { alertsConfig } from '@/lib/alert-store';
 // Telegram is only promised when this server can deliver it.
 const alertKind = alertsConfig() ? 'browser or Telegram alert' : 'browser alert';
 
-const sources = ['Jupiter', 'Raydium', 'Orca', 'Meteora', 'PumpSwap', 'Manifest', 'HumidiFi', 'BisonFi', 'ZeroFi', 'CoinGecko', 'DexScreener', 'RugCheck', 'Helius'];
+const sources = ['CoinGecko', 'Jupiter', 'Raydium', 'Orca', 'Meteora', 'PumpSwap', 'Manifest', 'HumidiFi', 'BisonFi', 'ZeroFi', 'DexScreener', 'RugCheck', 'Helius'];
 // An example with round numbers. It is labelled as one on the page.
 const example: Array<[string, string, number, string]> = [
   ['Price gap you see', '0.60% between two DEX pools', 6, ''],

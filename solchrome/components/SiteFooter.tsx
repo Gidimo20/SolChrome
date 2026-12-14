@@ -17,11 +17,11 @@ export default function SiteFooter() {
       {columns.map(([title, links]) => <nav key={title} aria-label={title}><h2>{title}</h2><ul>{links.map(link => <li key={link[0]}>{item(link)}</li>)}</ul></nav>)}
     </div>
     <p className="foot-risk">SolChrome is research software, not financial advice. Estimates can be wrong or out of date by the time you act, and crypto can lose all its value. SolChrome never holds funds or trades on its own.</p>
-    <div className="foot-end"><span>© 2026 SolChrome contributors</span><span>Open source, MIT license</span></div>
+    <div className="foot-end"><span>© 2026 SolChrome contributors</span><a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Market data by CoinGecko ↗</a><span>Open source, MIT license</span></div>
   </footer>;
 }
 
 export function AppFooter() {
-  return <footer className="app-foot"><span>Research only, not financial advice</span>
+  return <footer className="app-foot"><span>Research only, not financial advice · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Market data by CoinGecko ↗</a></span>
     <nav aria-label="Footer"><Link href="/docs">Help</Link><Link href="/status">Status</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/risk">Risk</Link><a href={repo} target="_blank" rel="noreferrer">GitHub ↗</a></nav></footer>;
 }

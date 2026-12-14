@@ -4,6 +4,7 @@
 - Estimates use two separate quotes. Only “Make this trade” combines and tests them. Net profit assumes a network cost and leaves out failed transactions, MEV, token account rent and tax.
 - Jupiter allows 30 quotes a minute without a key and 60 with a free one, and an estimate takes about seven (nine with a key). Over the limit, no estimate is shown. The limit is shared by everyone using the server.
 - The market radar scans at most five tokens at a time.
+- The Reality check counts only complete $1,000 checks that someone’s page asked for, at most one per token every five minutes, over the last 24 hours (the latest 1,000). The route tested need not use the two pools that showed the gap. It is a sample of what was looked at, not of the whole market, and visitors choose which tokens they look at.
 - Estimates are snapshots. USDC is treated as one dollar.
 - Coverage depends on what CoinGecko indexes. Whale activity covers up to 12 busy pools, not the chain.
 - The on-chain scanner fallback has no liquidity check or risk score.
