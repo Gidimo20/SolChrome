@@ -9,6 +9,7 @@ const limits: Array<[prefix: string, method: string, perMinute: number]> = [
   ['/api/chat/auth', 'POST', 5],
   ['/api/chat', 'POST', 5],
   ['/api/alerts', 'POST', 5],
+  ['/api/trade', 'POST', 10],
   // All bot updates arrive from Telegram's few addresses, and each is checked against a secret.
   ['/api/telegram', 'POST', 600],
   ['/api/wallet', 'GET', 20],

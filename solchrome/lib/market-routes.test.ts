@@ -7,7 +7,7 @@ import { GET as trending } from '../app/api/trending/route';
 
 test('an arbitrage estimate is never stored by a cache', async context => {
   context.mock.method(globalThis, 'fetch', async () => Response.json({}));
-  const response = await assetMarkets(new NextRequest('https://site.test/api/asset-markets?coinId=solana'));
+  const response = await assetMarkets(new NextRequest('https://site.test/api/asset-markets?mint=So11111111111111111111111111111111111111112'));
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 

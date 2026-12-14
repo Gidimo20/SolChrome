@@ -7,9 +7,8 @@ Observed during development (December 2026).
 | CoinGecko tickers | `trust_score` is `null`; `is_stale`, `is_anomaly` and `coin_id` are present. |
 | CoinGecko onchain | Returns 401 without a key. Keyless requests are rate limited quickly. |
 | CoinGecko coin list | Of 33 tokens checked, those native to Solana list `solana` first in `platforms`, and those bridged from other chains do not. Wrapped copies made on Solana also list it first. |
-| Jupiter `swap/v2/order` | `priceImpactPct` is a fraction (-0.68 means -68%). Works without a key. |
+| Jupiter `swap/v2/build` | `dexes` limits routing to the named pool programs; `swap/v2/order` ignored it. Needs a `taker`, and accepts the all-zero address. No route returns HTTP 400. Works without a key at 30 requests a minute; `priceImpactPct` is a fraction. |
 | RugCheck report | Often slow (over 10s) or HTTP 400 "unable to generate report", including for large tokens. |
-| Exchange order books | All eleven public endpoints answered without credentials. FDUSD books price SOL about 0.3% high. |
 | Helius | A rejected key returns HTTP 401 with a plain-text body. Wallet labels return 403 on plans without them. |
 | GeckoTerminal trades | `kind` is relative to the pool's base token, so a token sold for SOL is a `sell` with SOL as the quote. |
 

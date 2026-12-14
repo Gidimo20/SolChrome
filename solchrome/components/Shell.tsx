@@ -9,7 +9,6 @@ import ThemeToggle from './ThemeToggle';
 import TokenSearch from './TokenSearch';
 import { WalletButton } from './Wallet';
 import { AlertBell, WatchlistProvider } from './Watchlist';
-import { useLivePrice } from '@/hooks/useLivePrice';
 import { usePolling } from '@/hooks/usePolling';
 import { usd } from '@/lib/format';
 
@@ -33,8 +32,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     } catch { setFeed('down'); }
   }, 10_000);
 
-  const live = useLivePrice('SOLUSDT');
-
   const links = (className?: string) => nav.map(([href, icon, label]) =>
     <Link key={href} href={href} className={className} aria-current={path === href ? 'page' : undefined}><Icon name={icon} />{label}</Link>);
 
@@ -46,8 +43,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     </aside>
     <div className="main">
       <header className="topbar">
-        <span className="status"><i className={'dot ' + (live || feed === 'live' ? 'ok' : feed === 'down' ? 'bad' : '')} />
-          {live ? <>SOL {usd(live)} <span className="muted feed-name">live · Binance</span></> : feed === 'live' ? 'SOL ' + usd(price) : feed === 'down' ? 'Price feed down' : 'Connecting'}</span>
+        <span className="status"><i className={'dot ' + (feed === 'live' ? 'ok' : feed === 'down' ? 'bad' : '')} />
+          {feed === 'live' ? 'SOL ' + usd(price) : feed === 'down' ? 'Price feed down' : 'Connecting'}</span>
         <TokenSearch />
         <div className="row nowrap"><AlertBell /><ThemeToggle /><WalletButton /></div>
       </header>

@@ -170,6 +170,6 @@ export async function GET(request: NextRequest) {
     candidateCount: assets.length,
     assets,
     warnings: errors,
-    limitation: 'CoinGecko remains the primary discovery and market-intelligence source. Candidates must have a CoinGecko ID, an indexed Solana mint and an indexed Solana pool that passes the liquidity/volume filters. Coverage is limited to CoinGecko-indexed trending assets, a bounded RWA catalogue sample and each seed token’s indexed pools; this is not a complete Solana mint registry or a guarantee of CEX market availability.',
+    limitation: 'CoinGecko remains the primary discovery and market-intelligence source. Candidates must have a CoinGecko ID, an indexed Solana mint and an indexed Solana pool that passes the liquidity/volume filters. Coverage is limited to CoinGecko-indexed trending assets, a bounded RWA catalogue sample and each seed token’s indexed pools; this is not a complete Solana mint registry or a guarantee that two DEXs can trade each one.',
   }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } });
 }

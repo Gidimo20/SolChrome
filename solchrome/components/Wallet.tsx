@@ -2,13 +2,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import type { VersionedTransaction } from '@solana/web3.js';
 import Icon from './Icon';
 import { shortAddress } from '@/lib/format';
 import { isSolanaAddress } from '@/lib/solana';
 
-// View-only on purpose: the type lists no signing method, so nothing here can ask for a signature.
+// The one thing ever asked of a wallet beyond its address is to approve a trade the visitor started.
 type Key = { toString(): string };
-type Injected = { publicKey?: Key | null; connect: () => Promise<unknown>; disconnect?: () => Promise<unknown> };
+type Injected = { publicKey?: Key | null; connect: () => Promise<unknown>; disconnect?: () => Promise<unknown>;
+  signAndSendTransaction?: (transaction: VersionedTransaction) => Promise<{ signature?: string } | string> };
 type Wallets = { phantom?: { solana?: Injected }; solflare?: Injected & { isSolflare?: boolean }; backpack?: Injected & { solana?: Injected } };
 
 const options: Array<{ name: string; site: string; find: (host: Wallets) => Injected | undefined }> = [
@@ -20,7 +22,8 @@ const provider = (name: string) => options.find(item => item.name === name)?.fin
 
 const STORE = 'solchrome-wallet';
 type Connected = { address: string; wallet: string };
-type State = { connected: Connected | null; connect: (wallet: string) => Promise<string>; disconnect: () => void };
+type State = { connected: Connected | null; connect: (wallet: string) => Promise<string>; disconnect: () => void;
+  send: (transaction: VersionedTransaction) => Promise<string> };
 const Context = createContext<State | null>(null);
 
 export function useWallet() {
@@ -59,7 +62,22 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.removeItem(STORE); } catch {}
   }
 
-  return <Context.Provider value={{ connected, connect, disconnect }}>{children}</Context.Provider>;
+  // Opens the wallet's own approval window. Nothing is sent unless the person accepts it there.
+  async function send(transaction: VersionedTransaction) {
+    if (!connected) throw new Error('Connect a wallet first.');
+    // After a reload the extension may need reconnecting, and its account may have changed.
+    const address = await connect(connected.wallet);
+    if (address !== connected.address) throw new Error('Your wallet switched accounts. Check the address and try again.');
+    const found = provider(connected.wallet);
+    if (!found?.signAndSendTransaction) throw new Error(connected.wallet + ' cannot send transactions from this browser.');
+    let result: { signature?: string } | string;
+    try { result = await found.signAndSendTransaction(transaction); } catch { throw new Error('The trade was not sent. ' + connected.wallet + ' closed or refused the request.'); }
+    const signature = typeof result === 'string' ? result : result?.signature;
+    if (!signature) throw new Error(connected.wallet + ' did not return a transaction ID. Check its history before trying again.');
+    return signature;
+  }
+
+  return <Context.Provider value={{ connected, connect, disconnect, send }}>{children}</Context.Provider>;
 }
 
 export function WalletButton() {
@@ -93,13 +111,13 @@ export function WalletButton() {
           <button type="button" className="btn icon-btn" aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="cross" /></button></div>
         {connected ? <>
           <p className="mono break">{connected.address}</p>
-          <p className="muted small">Connected with {connected.wallet}, view only.</p>
+          <p className="muted small">Connected with {connected.wallet}. Nothing moves unless you approve it in your wallet.</p>
           <div className="row" style={{ marginTop: 14 }}>
             <Link className="btn primary" href={'/wallet/' + connected.address} onClick={() => dialog.current?.close()}>Holdings and history</Link>
             <button type="button" className="btn" onClick={() => { disconnect(); dialog.current?.close(); }}>Disconnect</button>
           </div>
         </> : <>
-          <p className="muted">View only. SolChrome reads your public address to show your holdings and history. It never asks you to sign or approve anything.</p>
+          <p className="muted">Connecting shares your public address, to show your holdings and history. You are only asked to sign if you press “Make this trade”.</p>
           <div className="wallet-list">{options.map(item => installed.includes(item.name)
             ? <button type="button" className="btn" key={item.name} disabled={Boolean(busy)} onClick={() => choose(item.name)}>{item.name}<span className="muted small">{busy === item.name ? 'Waiting…' : 'Detected'}</span></button>
             : <a className="btn" key={item.name} href={item.site} target="_blank" rel="noreferrer">{item.name}<span className="muted small">Get it ↗</span></a>)}</div>

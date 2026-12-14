@@ -68,3 +68,17 @@ export function groupWhaleTrades(trades: PoolTrade[], minimumUsd: number): Whale
   }
   return [...groups.values()].sort((a, b) => b.totalUsd - a.totalUsd);
 }
+
+const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+// Labels from what we can see ourselves. They describe activity and size, never who owns a wallet.
+export function walletTags(group: WhaleActivity, all: WhaleActivity[], solBalance?: number): string[] {
+  const tokens = new Set(all.filter(item => item.wallet === group.wallet).map(item => item.tokenAddress)).size;
+  return [
+    group.totalUsd >= 1_000_000 ? '$1M+' : '',
+    group.tradeCount >= 3 && !group.twoWay ? (group.direction === 'BUY' ? 'Repeat buyer' : 'Repeat seller') : '',
+    tokens > 1 ? tokens + ' tokens' : '',
+    // An unknown balance adds no label, so it never reads as an empty wallet.
+    solBalance !== undefined && solBalance >= 100 ? 'Holds ' + short.format(solBalance) + ' SOL' : '',
+  ].filter(Boolean);
+}

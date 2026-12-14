@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyTrade, groupWhaleTrades, type PoolTrade, type Token } from './whales';
+import { classifyTrade, groupWhaleTrades, walletTags, type PoolTrade, type Token } from './whales';
 
 const token = (symbol: string, priceUsd = 2): Token => ({ address: symbol === 'USDC' ? 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' : symbol + 'mint', name: symbol, symbol, priceUsd });
 const trade = (extra: Partial<PoolTrade> = {}): PoolTrade => ({
@@ -45,4 +45,13 @@ test('a token swapped for SOL is a sell of the token, not a buy of SOL', () => {
   // SOL itself is still reported when it is traded against dollars.
   assert.equal(classifyTrade(trade({ base: sol }))!.token.symbol, 'SOL');
   assert.equal(classifyTrade(trade({ base: sol, kind: 'sell' }))!.direction, 'SELL');
+});
+
+test('wallet tags describe activity and size, and skip an unknown balance', () => {
+  const groups = groupWhaleTrades([
+    trade({ usd: 400_000 }), trade({ signature: 's2', usd: 400_000 }), trade({ signature: 's3', usd: 400_000 }),
+    trade({ signature: 's4', base: token('WIF') }),
+  ], 100_000);
+  assert.deepEqual(walletTags(groups[0], groups, 12_345), ['$1M+', 'Repeat buyer', '2 tokens', 'Holds 12.3K SOL']);
+  assert.deepEqual(walletTags(groups[1], groups), ['2 tokens']);
 });

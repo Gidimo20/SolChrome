@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { NATIVE_SOL } from '../lib/wallet';
 
 const mint = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
@@ -24,7 +25,7 @@ const answers: Record<string, unknown> = {
   chart: { points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] },
   trending: { coins: [] },
   markets: { markets: [], spread: null },
-  'asset-markets': { markets: [], warnings: ['No fresh exchange listing was found for this exact token.'] },
+  'asset-markets': { estimate: null, warnings: ['No second DEX has a route to sell this token, so there is nothing to compare.'] },
   rugcheck: { mint, source: 'On-chain only', token: { mintAuthority: null, freezeAuthority: null }, risks: [], topHolders: [] },
   whales: {
     thresholdUsd: 100000,
@@ -36,8 +37,6 @@ const answers: Record<string, unknown> = {
 };
 
 test.beforeEach(async ({ page }) => {
-  // No real price stream in tests.
-  await page.routeWebSocket(/binance/, () => {});
   await page.route('**/api/**', route => {
     const name = new URL(route.request().url()).pathname.replace('/api/', '');
     return route.fulfill(name in answers ? { json: answers[name] } : { status: 502, json: { error: 'Unavailable in tests.' } });
@@ -107,12 +106,6 @@ test('wallet history shows what the wallet gained', async ({ page }) => {
   await noSidewaysScroll(page);
 });
 
-test('the live Binance price replaces the polled one', async ({ page }) => {
-  await page.routeWebSocket(/solusdt/, socket => socket.send(JSON.stringify({ c: '61.25' })));
-  await page.goto('/app');
-  await expect(page.getByRole('banner').getByText('$61.25')).toBeVisible();
-});
-
 test('guests can read the chat but must sign in to post', async ({ page }) => {
   await page.route('**/api/chat', route => route.fulfill({ json: { messages: [] } }));
   await page.route('**/api/chat/auth', route => route.fulfill({ json: { required: true, signedIn: false } }));
@@ -121,8 +114,8 @@ test('guests can read the chat but must sign in to post', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Post', exact: true })).toHaveCount(0);
 });
 
-const winning = { executionEstimate: { buyExchange: 'A', sellExchange: 'B', tradeSizeUsd: 1000, grossProfitUsd: 5, grossProfitPct: 0.5, estimatedNetProfitUsd: 3, feeBps: 10 } };
-const watching = (minimum: number) => JSON.stringify({ assets: [{ mint, name: 'Jupiter', symbol: 'JUP', coinId: 'jup' }], settings: { size: 1000, minimum, seconds: 120, fee: 10 } });
+const winning = { estimate: { buyVenue: 'Raydium', sellVenue: 'Orca', tradeSizeUsd: 1000, grossProfitUsd: 5, grossProfitPct: 0.5, networkCostUsd: 2, estimatedNetProfitUsd: 3, priceImpactPct: null } };
+const watching = (minimum: number) => JSON.stringify({ assets: [{ mint, name: 'Jupiter', symbol: 'JUP' }], settings: { size: 1000, minimum, seconds: 120, cost: 0.05 } });
 
 test('typing in watchlist settings scans once, and an emptied box changes nothing', async ({ page }) => {
   const sizes: string[] = [];
@@ -134,7 +127,7 @@ test('typing in watchlist settings scans once, and an emptied box changes nothin
   await page.goto('/arbitrage');
   await expect(page.getByText('Below your threshold')).toBeVisible();
   sizes.length = 0;
-  const size = page.getByLabel('Trade size (USD)').first();
+  const size = page.getByLabel('Trade size (USDC)').first();
   await size.fill('');
   await size.pressSequentially('2500', { delay: 50 });
   expect(sizes).toEqual([]);
@@ -167,12 +160,12 @@ test('an alert still arrives where only service workers may notify, as on Androi
 test('an estimate is removed when it can no longer be refreshed', async ({ page }) => {
   await page.clock.install();
   let up = true;
-  await page.route('**/api/asset-markets*', route => up ? route.fulfill({ json: { ...winning, markets: [] } }) : route.fulfill({ status: 502, json: { error: 'Exchanges are down.' } }));
+  await page.route('**/api/asset-markets*', route => up ? route.fulfill({ json: winning }) : route.fulfill({ status: 502, json: { error: 'Quotes are down.' } }));
   await page.goto('/token/' + mint);
   await expect(page.getByText('$3.00 net')).toBeVisible();
   up = false;
   await page.clock.runFor(61_000);
-  await expect(page.getByText('Exchanges are down.')).toBeVisible();
+  await expect(page.getByText('Quotes are down.')).toBeVisible();
   await expect(page.getByText('$3.00 net')).toHaveCount(0);
 });
 
@@ -185,7 +178,7 @@ test('the landing page has a full footer, live estimate and fits the screen', as
 });
 
 test('the landing estimate disappears when prices cannot be read', async ({ page }) => {
-  await page.route('**/api/asset-markets*', route => route.fulfill({ status: 502, json: { error: 'Exchanges are down.' } }));
+  await page.route('**/api/asset-markets*', route => route.fulfill({ status: 502, json: { error: 'Quotes are down.' } }));
   await page.goto('/');
   await expect(page.getByText('Prices could not be read just now')).toBeVisible();
 });
@@ -310,4 +303,43 @@ test('report answers on the message and cannot be sent twice', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Reported' })).toBeDisabled();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Reported' })).toBeDisabled();
+});
+
+const connectedPhantom = (address: string) => {
+  localStorage.setItem('solchrome-wallet', JSON.stringify({ address, wallet: 'Phantom' }));
+  const sent: number[] = [];
+  Object.assign(window, { sent, phantom: { solana: { connect: async () => ({ publicKey: address }), signAndSendTransaction: async () => { sent.push(1); return { signature: '5'.repeat(88) }; } } } });
+};
+const sentCount = (page: Page) => page.evaluate(() => (window as unknown as { sent: number[] }).sent.length);
+const prepared = (payer: string) => Buffer.from(new VersionedTransaction(new TransactionMessage({ payerKey: new PublicKey(payer), recentBlockhash: payer, instructions: [] }).compileToV0Message()).serialize()).toString('base64');
+
+test('a profitable route is traded only when pressed, then followed until confirmed', async ({ page }) => {
+  await page.route('**/api/asset-markets*', route => route.fulfill({ json: winning }));
+  await page.route('**/api/trade*', route => route.fulfill({ json: route.request().method() === 'POST' ? { transaction: prepared(mint), minimumReceivedUsd: 1002.1 } : { status: 'confirmed' } }));
+  await page.addInitScript(connectedPhantom, mint);
+  await page.goto('/token/' + mint);
+  const button = page.getByRole('button', { name: 'Make this trade' });
+  await expect(button).toBeEnabled();
+  expect(await sentCount(page)).toBe(0);
+  await button.click();
+  await expect(page.getByText('Confirmed. Both swaps went through.')).toBeVisible({ timeout: 10_000 });
+  expect(await sentCount(page)).toBe(1);
+  await noSidewaysScroll(page);
+});
+
+test('a prepared trade paid for by another wallet is never offered for signing', async ({ page }) => {
+  await page.route('**/api/asset-markets*', route => route.fulfill({ json: winning }));
+  await page.route('**/api/trade', route => route.fulfill({ json: { transaction: prepared(NATIVE_SOL), minimumReceivedUsd: 1002.1 } }));
+  await page.addInitScript(connectedPhantom, mint);
+  await page.goto('/token/' + mint);
+  await page.getByRole('button', { name: 'Make this trade' }).click();
+  await expect(page.getByText('does not match your wallet')).toBeVisible();
+  expect(await sentCount(page)).toBe(0);
+});
+
+test('a losing route cannot be traded', async ({ page }) => {
+  await page.route('**/api/asset-markets*', route => route.fulfill({ json: { estimate: { ...winning.estimate, estimatedNetProfitUsd: -1 } } }));
+  await page.addInitScript(connectedPhantom, mint);
+  await page.goto('/token/' + mint);
+  await expect(page.getByRole('button', { name: 'Make this trade' })).toBeDisabled();
 });

@@ -6,7 +6,6 @@ import PriceChart from './PriceChart';
 import Scanner from './Scanner';
 import WhaleList from './WhaleList';
 import { WatchButton } from './Watchlist';
-import { useLivePrice } from '@/hooks/useLivePrice';
 import { usePolling } from '@/hooks/usePolling';
 import { compactUsd, percent, shortAddress, usd } from '@/lib/format';
 
@@ -16,8 +15,6 @@ export default function TokenView({ mint }: { mint: string }) {
   const [token, setToken] = useState<Token | null>(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
-  const [pair, setPair] = useState<string | null>(null);
-  const live = useLivePrice(pair);
 
   usePolling(async () => {
     try {
@@ -41,21 +38,20 @@ export default function TokenView({ mint }: { mint: string }) {
         <div className="row">
           <button type="button" className="btn sm" onClick={() => copy(mint, 'Address')}>Copy address</button>
           <button type="button" className="btn sm" onClick={() => copy(location.href, 'Link')}>Share</button>
-          {token?.coingeckoId && <WatchButton asset={{ mint, name: token.name, symbol: token.symbol, coinId: token.coingeckoId }} />}
+          {token && <WatchButton asset={{ mint, name: token.name, symbol: token.symbol }} />}
         </div>
       </div>
       {copied && <p className="small up" role="status">{copied}</p>}
       {error && <p className="error">{error}</p>}
       {token && <div className="stats" style={{ marginTop: 14 }}>
-        <div className="stat">Price<strong>{usd(live ?? token.priceUsd)}</strong>{live && <span className="muted small">live · Binance · </span>}<span className={(token.change24hPct || 0) >= 0 ? 'up' : 'down'}>{percent(token.change24hPct)} 24h</span></div>
+        <div className="stat">Price<strong>{usd(token.priceUsd)}</strong><span className={(token.change24hPct || 0) >= 0 ? 'up' : 'down'}>{percent(token.change24hPct)} 24h</span></div>
         <div className="stat">24h volume<strong>{compactUsd(token.volume24hUsd)}</strong></div>
         <div className="stat">Liquidity<strong>{compactUsd(token.liquidityUsd)}</strong></div>
         <div className="stat">Market cap<strong>{compactUsd(token.marketCapUsd)}</strong></div>
       </div>}
     </section>
     {token?.coingeckoId && <PriceChart coinId={token.coingeckoId} title={token.symbol + ' price'} />}
-    {token?.coingeckoId ? <ArbitragePanel coinId={token.coingeckoId} mint={mint} symbol={token.symbol} onLivePair={setPair} />
-      : token && <section className="panel"><h2>Arbitrage estimate</h2><p className="muted">This token has no CoinGecko listing, so exchange prices cannot be matched to it safely.</p></section>}
+    <ArbitragePanel mint={mint} />
     <DexPools mint={mint} />
     <Scanner mint={mint} />
     <WhaleList mint={mint} />

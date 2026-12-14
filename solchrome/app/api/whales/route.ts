@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { coinGeckoHeaders, coinGeckoUrl } from '@/lib/coingecko';
 import { logError } from '@/lib/logger';
-import { groupWhaleTrades, type PoolTrade, type Token } from '@/lib/whales';
+import { rpc } from '@/lib/rpc';
+import { groupWhaleTrades, walletTags, type PoolTrade, type Token } from '@/lib/whales';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,18 @@ async function getIdentities(wallets: string[], apiKey: string) {
     logError('whale-identity', error);
   }
   return identities;
+}
+
+// One call covers up to 100 wallets and works on any RPC plan.
+async function getSolBalances(wallets: string[]) {
+  const balances = new Map<string, number>();
+  if (!wallets.length) return balances;
+  const batch = wallets.slice(0, 100);
+  const result = await rpc<{ value?: Array<{ lamports?: number } | null> }>('getMultipleAccounts', [batch, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }]);
+  result?.value?.forEach((account, index) => {
+    if (typeof account?.lamports === 'number') balances.set(batch[index], account.lamports / 1e9);
+  });
+  return balances;
 }
 
 export async function GET() {
@@ -85,11 +98,15 @@ export async function GET() {
 
     const groups = groupWhaleTrades(trades, minimumUsd).slice(0, 50);
     const key = process.env.HELIUS_API_KEY;
-    const identities = key ? await getIdentities([...new Set(groups.map(group => group.wallet))], key) : new Map<string, { label: string; tags: string[] }>();
+    const wallets = [...new Set(groups.map(group => group.wallet))];
+    const [identities, balances] = await Promise.all([
+      key ? getIdentities(wallets, key) : new Map<string, { label: string; tags: string[] }>(),
+      getSolBalances(wallets),
+    ]);
     const alerts = groups.map(group => ({
       ...group,
       label: identities.get(group.wallet)?.label || group.wallet.slice(0, 5) + '…' + group.wallet.slice(-4),
-      walletTags: identities.get(group.wallet)?.tags || [],
+      walletTags: [...(identities.get(group.wallet)?.tags || []), ...walletTags(group, groups, balances.get(group.wallet))],
     }));
     return NextResponse.json({
       alerts, thresholdUsd: minimumUsd, monitoredPools: pools.length, failedTradeFeeds, fetchedAt: new Date().toISOString(),

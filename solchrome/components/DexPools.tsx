@@ -4,7 +4,7 @@ import { usePolling } from '@/hooks/usePolling';
 import { compactUsd, percent, usd } from '@/lib/format';
 
 type Market = { dex: string; pairAddress: string; url: string; priceUsd: number; liquidityUsd: number; volume24hUsd: number; baseSymbol: string; quoteSymbol: string };
-type Result = { markets: Market[]; spread: { buyVenue: string; sellVenue: string; grossSpreadPct: number } | null };
+type Result = { source?: string; markets: Market[]; spread: { buyVenue: string; sellVenue: string; grossSpreadPct: number } | null };
 
 export default function DexPools({ mint }: { mint: string }) {
   const [result, setResult] = useState<Result | null>(null);
@@ -19,7 +19,7 @@ export default function DexPools({ mint }: { mint: string }) {
   }, 15_000, mint);
 
   return <section className="panel">
-    <div className="panel-head"><div><h2>DEX pools</h2><p>The deepest pool on each exchange.</p></div>
+    <div className="panel-head"><div><h2>DEX pools</h2><p>The deepest pool on each DEX{result?.source ? ', from ' + result.source : ''}.</p></div>
       {result?.spread && <span className="tag">Gap {percent(result.spread.grossSpreadPct, 3)}: {result.spread.buyVenue} → {result.spread.sellVenue}</span>}</div>
     {error && <p className="error">{error}</p>}
     {!result?.markets.length ? <div className="empty">{result ? 'No Solana pools found.' : error ? 'Pools could not be loaded.' : 'Loading pools…'}</div> :

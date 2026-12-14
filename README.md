@@ -4,27 +4,27 @@
 
 # SolChrome
 
-**Solana market research that shows you the spread, and what it would really cost you.**
+**Solana DEX market research that shows you the spread, and what it would really cost you.**
 
-Real order books. Fees included. Missing data never shown as good news.
+Decentralized exchanges only. Real swap quotes. Missing data never shown as good news.
 
 [![CI](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml/badge.svg?branch=main)](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml)
-[![Tests](https://img.shields.io/badge/tests-113%20passing-22C55E?style=flat)](#tested-not-claimed)
+[![Tests](https://img.shields.io/badge/tests-118%20passing-22C55E?style=flat)](#tested-not-claimed)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-solchrome.vercel.app-000000?style=flat)](https://solchrome.vercel.app)
-[![Read only](https://img.shields.io/badge/wallet-view%20only-2F6D16?style=flat)](#trust-model)
+[![Non-custodial](https://img.shields.io/badge/wallet-you%20approve%20every%20trade-2F6D16?style=flat)](#trust-model)
 
 **[Live app](https://solchrome.vercel.app/app)** · **[Docs](https://solchrome.vercel.app/docs)** · **[Try it in 90 seconds](#try-it-in-90-seconds)** · **[How an estimate works](#how-an-estimate-works)** · **[Limitations](solchrome/docs/LIMITATIONS.md)**
 
 </div>
 
-![SolChrome comparing exchange prices for a token and showing the estimated result after fees](solchrome/public/screenshot-dark.png)
+![SolChrome comparing Solana DEX prices for a token and showing the estimated result after fees](solchrome/public/screenshot-dark.png)
 
 ---
 
 ## The problem
 
-A token can show a different price on every exchange and pool, and the gap looks like
+A token can show a different price on every Solana DEX and pool, and the gap looks like
 free money. Usually it isn't. The last traded price says nothing about how much you can
 actually buy there, fees apply on both sides, and some gaps come from a stale feed, a
 fake pool, or a different token with the same ticker.
@@ -33,23 +33,25 @@ Most dashboards show the gap and stop there.
 
 ## What SolChrome does
 
-For the trade size you choose, it walks the real order books, subtracts trading fees and
-shows what is left, even when the answer is a loss:
+For the trade size you choose, it gets a real quote to buy on one Solana DEX and another to
+sell on a different one, subtracts network fees and shows what is left, even when the answer is a loss:
 
 ```text
-compared:     11 exchange order books · Jupiter routes · Solana DEX pools
-subtracted:   the trading fee on each exchange side, at your own rate
-left out:     transfer and withdrawal costs, network fees, delay, tax (always stated)
+compared:     Solana spot DEXs, quoted one at a time through Jupiter
+included:     pool fees and price impact at your trade size
+subtracted:   network fees for both swaps, at your own figure
+left out:     price moves between the swaps, failed transactions, MEV, rent, tax (always stated)
 ```
 
-- **Your size, not the last price.** A $10,000 trade is filled level by level, so thin books show up as a worse result.
-- **The same token on every side.** Listings are matched by CoinGecko coin ID, never by ticker.
-- **Never an old estimate.** Order books, quotes and results are not cached, and a result that can't be refreshed is removed.
+- **Your size, not the last price.** A $10,000 trade is quoted at that size, so thin pools show up as a worse result.
+- **The same token on every side.** Quotes and pools are matched by mint address, never by ticker.
+- **Never an old estimate.** Quotes and results are not cached, and a result that can't be refreshed is removed.
 - **Large trades, read correctly.** A token sold for SOL is a sale, and wallets trading both ways are marked and hidden by default.
 - **Token safety that admits gaps.** If RugCheck can't answer, you see only on-chain facts and a note on what wasn't checked.
+- **Trade without leaving.** Both swaps go in one transaction that cancels itself if it would not pay.
 - **Alerts that don't nag.** One alert when a token crosses your threshold, and another only after it has dropped back.
 
-**Connecting a wallet is optional and view only. It never asks for a signature, holds funds or places a trade.**
+**Connecting a wallet is optional. SolChrome never holds funds or trades on its own: a trade happens only when you press “Make this trade” and approve it in your wallet.**
 
 ---
 
@@ -58,24 +60,24 @@ left out:     transfer and withdrawal costs, network fees, delay, tax (always st
 **Live: [solchrome.vercel.app](https://solchrome.vercel.app)**. No account or wallet needed.
 
 1. Open **[Markets](https://solchrome.vercel.app/markets)** and search for a token, such as `JUP`.
-2. On its page, read **Arbitrage estimate**: where to buy, where to sell, and the net result on $1,000.
-3. Change the trade size to `50000` and press **Recalculate** to see depth eat into the result.
+2. On its page, read **DEX arbitrage estimate**: where to buy, where to sell, and the net result on $1,000.
+3. Change the trade size to `50000` and press **Recalculate** to see price impact eat into the result.
 4. Scroll to **Token safety** for mint and freeze authority and how much the largest accounts hold.
 5. Press **Watch**, then open **[Arbitrage](https://solchrome.vercel.app/arbitrage)** to set a threshold and turn on alerts.
 6. Open **[Whales](https://solchrome.vercel.app/whales)** and click a wallet to see what it holds, and what it recently gained and lost.
 
 |        |                                                                 |
 | ------ | --------------------------------------------------------------- |
-| **113** | automated tests passing: 49 logic and route tests, 64 browser tests |
-| **11** | exchanges with live order books                                 |
+| **118** | automated tests: 50 logic and route tests, 68 browser tests |
+| **60+** | Solana DEXs supported, the most relevant 3 to 4 quoted per token |
 | **5%** | widest pool gap shown; anything wider is treated as bad data    |
-| **0**  | signatures requested, funds held or trades placed               |
+| **0**  | funds or keys held, and trades made without your approval       |
 
 Or check the live system from a terminal:
 
 ```bash
-curl -s "https://solchrome.vercel.app/api/asset-markets?coinId=jupiter-exchange-solana&mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&tradeSizeUsd=1000" \
-  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);console.log(r.executionEstimate,r.dexCexEstimate,r.warnings)})'
+curl -s "https://solchrome.vercel.app/api/asset-markets?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&tradeSizeUsd=1000" \
+  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);console.log(r.estimate,r.venuesQuoted,r.warnings)})'
 ```
 
 ---
@@ -102,19 +104,19 @@ curl -s "https://solchrome.vercel.app/api/asset-markets?coinId=jupiter-exchange-
 
 ## Seen on live data
 
-Measured on 2026-12-13 against real providers, not sample data. Net results after a 0.10% fee on each exchange side:
+Measured on 2026-12-14 against live Jupiter quotes. Net results after $0.05 of network fees:
 
-| Token | Order books read | Best result on $1,000 | Best result on $50,000 |
-| --- | --- | --- | --- |
-| **SOL** | 17 | **−$0.68** · Jupiter → Gate | **−$39.15** · Jupiter → Binance |
-| **JUP** | 9 | **−$1.44** · Jupiter → Binance | **−$259.50** · Jupiter → Binance |
-| **WIF** | 10 to 11 | **−$1.96** · Jupiter → KuCoin | **−$500.72** · Bitget → KuCoin |
-| **BONK** | 10 to 11 | **−$2.44** · Jupiter → Gate | **−$547.35** · Binance → Jupiter |
+| Token | Best result on $1,000 | Best result on $50,000 |
+| --- | --- | --- |
+| **SOL** | **−$0.80** · Raydium → Orca | **−$177.49** · Orca → Raydium |
+| **JUP** | **−$3.70** · Meteora → Orca | **−$2,148.09** · Meteora → Orca |
+| **WIF** | **−$15.59** · Raydium → Orca | **−$45,194.09** · Raydium → Meteora |
+| **BONK** | **−$7.28** · Meteora → Orca | **−$9,464.19** · Meteora → Orca |
 
-None of them made money, and size made each one worse. That is the normal state of a
-liquid market, and the reason SolChrome shows net results instead of gaps.
+None of them made money, and size made each one much worse, because a single DEX holds only
+part of a token's liquidity. That is why SolChrome shows net results instead of gaps.
 
-In the same check, every large trade in the monitored pools came from two wallets buying and
+In a check on 2026-12-13, every large trade in the monitored pools came from two wallets buying and
 selling the same tokens in nearly equal amounts. All were marked as two-way and hidden by default.
 
 ---
@@ -123,14 +125,12 @@ selling the same tokens in nearly equal amounts. All were marked as two-way and 
 
 | Source | What SolChrome uses it for | Code |
 | --- | --- | --- |
-| **CoinGecko and GeckoTerminal** | Token identity, prices, charts, exchange listings, pools, trades and search | [`lib/coingecko.ts`](solchrome/lib/coingecko.ts) |
-| **Exchange order books** | Depth from Binance, OKX, Bybit, Coinbase, Gate, KuCoin, MEXC, Bitget, HTX, Bitstamp and Kraken, through public endpoints | [`api/asset-markets`](solchrome/app/api/asset-markets/route.ts) |
-| **Jupiter** | Swap quotes for the DEX side of an estimate. Quotes only, never a transaction | [`lib/arbitrage.ts`](solchrome/lib/arbitrage.ts) |
-| **DexScreener** | The deepest pool on each DEX | [`api/markets`](solchrome/app/api/markets/route.ts) |
+| **CoinGecko and GeckoTerminal** | Token identity, prices, charts, DEX pools, trades and search | [`lib/coingecko.ts`](solchrome/lib/coingecko.ts) |
+| **Jupiter** | Swap quotes limited to one DEX at a time. Only the amounts are read; nothing is signed or sent | [`lib/arbitrage.ts`](solchrome/lib/arbitrage.ts) |
+| **DexScreener** | Fallback for the DEX pools table when CoinGecko has none | [`api/markets`](solchrome/app/api/markets/route.ts) |
 | **RugCheck and Solana RPC** | Risk flags, with plain on-chain facts when RugCheck can't answer | [`lib/scan.ts`](solchrome/lib/scan.ts) |
 | **Solana RPC** | Wallet balances | [`lib/holdings.ts`](solchrome/lib/holdings.ts) |
 | **Helius** | Wallet history, and wallet labels on plans that include them | [`lib/wallet.ts`](solchrome/lib/wallet.ts) |
-| **Binance stream** | Live prices in the browser | [`hooks/useLivePrice.ts`](solchrome/hooks/useLivePrice.ts) |
 | **Supabase, Telegram** | Chat, and alerts that work with the site closed | [`lib/alert-store.ts`](solchrome/lib/alert-store.ts) |
 
 How each one really behaves, quirks included: [API notes](solchrome/docs/API_NOTES.md).
@@ -139,17 +139,16 @@ How each one really behaves, quirks included: [API notes](solchrome/docs/API_NOT
 
 ## How an estimate works
 
-1. **Find the listings.** CoinGecko returns every exchange listing for that exact coin ID. Stale, anomalous and very quiet ones are dropped.
-2. **Read the books.** Each remaining order book is fetched fresh. Any more than 10% from the median price is thrown out.
-3. **Exchange to exchange.** Buy down the asks on one, sell into the bids on another, only between books in the same quote currency.
-4. **Jupiter and exchange.** Quote the swap through Jupiter on one side and walk an order book on the other.
-5. **Take off fees.** 0.10% per exchange side unless you set your own.
+1. **Pick the DEXs.** Those in Jupiter’s best route for your size, then those with the deepest pools: three, or four with a Jupiter key.
+2. **Quote the buy.** Ask Jupiter what your USDC buys on each, with routing limited to that DEX.
+3. **Quote the sell.** Sell the tokens from the best buy on each of the other DEXs. Only the best buyer itself needs the second-best buy, so the whole comparison takes seven to nine quotes.
+4. **Take off network fees.** $0.05 for both swaps unless you set your own.
 
 ```text
-net = what the sale brings in − what the purchase cost − exchange trading fees
+net = what the sale brings in − what the purchase cost − network fees
 ```
 
-USD, USDT and USDC count as one dollar. FDUSD and BUSD are left out because their small discount created profits that weren't real.
+Pool fees and price impact are already inside the quotes. USDC counts as one dollar. The estimate quotes the two swaps separately. **Make this trade** puts them in one transaction, test-runs it and hands it to your wallet; the chain cancels both unless the sale covers the purchase, network fees and your minimum profit. A comparison cut short by Jupiter's rate limit is not shown at all.
 
 ---
 
@@ -158,11 +157,10 @@ USD, USDT and USDC count as one dollar. FDUSD and BUSD are left out because thei
 ```mermaid
 flowchart LR
   V[Visitor's browser] -->|pages| N[Next.js on Vercel]
-  V -->|live price| B[Binance stream]
   N --> L{Rate limit}
   L --> R[API routes]
   R --> P[Pure logic in lib/]
-  R --> M[CoinGecko · exchanges · Jupiter · DexScreener]
+  R --> M[CoinGecko · Jupiter · DexScreener]
   R --> S[RugCheck · Solana RPC · Helius]
   R --> D[(Supabase: chat and alerts)]
   G[GitHub Actions, every 10 minutes] -->|secret| R
@@ -176,7 +174,7 @@ API keys stay on the server. The sums live in [`solchrome/lib/`](solchrome/lib) 
 ## The lines that hold the line
 
 - **No stale estimates.** Results are sent with `no-store`, so neither the server, the CDN nor the browser keeps one.
-- **No mixed-up tokens.** A listing whose coin ID differs is never compared, whatever its ticker says.
+- **No mixed-up tokens.** Quotes are asked for by mint address, whatever a token calls itself.
 - **No silent gaps.** Missing figures show as "—" or "Not reported", never as zero or safe.
 - **No duplicate alerts.** A crossing is recorded before the message is sent, so a crash can't send it twice.
 - **No duplicate posts.** Each chat message carries its own ID, so a retry can't create a second copy.
@@ -187,7 +185,7 @@ API keys stay on the server. The sums live in [`solchrome/lib/`](solchrome/lib) 
 
 ## Tested, not claimed
 
-**113 automated tests pass**: 49 logic and route tests (`npm test`) and 64 browser tests
+**118 automated tests**: 50 logic and route tests (`npm test`) and 68 browser tests
 (`npm run test:e2e`, desktop and phone). CI runs them on every push, with lint, typecheck and the
 production build. They need no keys, and the network is faked so results don't depend on providers being up.
 
@@ -195,8 +193,8 @@ production build. They need no keys, and the network is faked so results don't d
 | --- | --- |
 | An estimate is never stored by a cache | `an arbitrage estimate is never stored by a cache` ([`market-routes`](solchrome/lib/market-routes.test.ts)) |
 | A result that can't be refreshed disappears | `an estimate is removed when it can no longer be refreshed` ([`e2e`](solchrome/e2e/app.spec.ts)) |
-| Thin books are refused, not guessed | `buying walks up the asks and refuses a book that is too thin` ([`arbitrage`](solchrome/lib/arbitrage.test.ts)) |
-| Quote currencies are never mixed | `execution estimate never mixes quote currencies` |
+| A DEX is never compared with itself | `a DEX is never compared with itself` ([`arbitrage`](solchrome/lib/arbitrage.test.ts)) |
+| A partial comparison is not shown | `a rate-limited quote gives no estimate rather than a partial one` |
 | Selling a token for SOL is a sell | `a token swapped for SOL is a sell of the token, not a buy of SOL` ([`whales`](solchrome/lib/whales.test.ts)) |
 | Telegram sends once per crossing, and `/stop` deletes | `Telegram alerts: subscribe, one alert per crossing, then /stop` ([`alerts-routes`](solchrome/lib/alerts-routes.test.ts)) |
 | Alerts arrive on Android-style browsers | `an alert still arrives where only service workers may notify, as on Android` |
@@ -207,9 +205,10 @@ production build. They need no keys, and the network is faked so results don't d
 
 ## Engineering decisions
 
-- **Order books over last prices.** A last trade can be minutes old and one token deep.
+- **Decentralized only.** Every price and quote in an estimate comes from a Solana DEX.
+- **Quotes over pool prices.** A pool price says nothing about how much you can trade there.
 - **Show the loss.** Most estimates are slightly negative. Hiding that would make the tool useless.
-- **Skip rather than guess.** No verified decimals, depth or coin ID means no estimate, with the reason shown.
+- **Skip rather than guess.** No route on two DEXs, or a gap too big to be real, means no estimate, with the reason shown.
 - **Fall back honestly.** The on-chain safety check is labelled as less complete than RugCheck's.
 - **Server-side keys only.** The browser never sees a provider key or talks to the database directly.
 - **Few dependencies.** Next.js and React are the only ones at runtime.
@@ -220,22 +219,23 @@ production build. They need no keys, and the network is faked so results don't d
 
 | Feature | State |
 | --- | --- |
-| Prices, charts, search, estimates, pools, whales, wallet history | Works with a CoinGecko key, plus a Helius key for wallet history |
+| DEX estimates | Work without keys; a `JUPITER_API_KEY` doubles how many Jupiter allows |
+| Prices, charts, search, pools, whales, wallet history | Works with a CoinGecko key, plus a Helius key for wallet history |
 | Browser alerts | Work while the site is open |
 | Chat | Posting and reactions work after `supabase-chat.sql`; reporting also needs `supabase-chat-moderation.sql` |
-| Telegram alerts, chat sign-in, Binance network check | Built, and off until their settings are added |
+| Telegram alerts, chat sign-in | Built, and off until their settings are added |
 | Shared rate limits | Work after `supabase-rate-limits.sql`; until then each server counts separately |
-| Wallet labels | Need a Helius plan that includes them |
+| Wallet tags | Size and activity tags always work; wallet names need a Helius plan that includes them |
 | Terms and privacy pages | Drafts that need professional review |
 
 ---
 
 ## Trust model
 
-- **No key here can move funds.** There are no trading keys.
-- **Wallet connection is view only.** The app reads your public address and has no code that asks for a signature. A browser test checks that only connect and disconnect are ever called.
-- **Data providers can be wrong.** Filters catch stale, distant and implausible prices, not every bad one.
-- **Estimates are snapshots.** Prices can move before you act, and transfers take time.
+- **No key here can move funds.** The server holds no trading keys and sends nothing.
+- **You sign, or nothing happens.** Connecting reads your public address. A signature is requested only for a trade you started. Read what your wallet shows: a tampered site could show something else.
+- **Data providers can be wrong.** Filters catch implausible prices, not every bad one.
+- **Estimates are snapshots.** Prices can move before you act.
 - **Guest chat names aren't verified.** Turning on sign-in gives each name one owner.
 - **Contributors and hosting are trusted.** Whoever can deploy can change what the site shows.
 
@@ -251,7 +251,7 @@ What each secret allows if leaked, and what isn't defended: [THREAT_MODEL.md](so
 | [`/app`](https://solchrome.vercel.app/app) | SOL chart, live feed, market heatmap, top tokens and trending pools |
 | [`/arbitrage`](https://solchrome.vercel.app/arbitrage) | Your watchlist, alerts and a radar of busy tokens |
 | [`/markets`](https://solchrome.vercel.app/markets) | Search across tokens and tokenized stocks, ETFs and commodities |
-| `/token/:mint` | Chart, estimate, exchange prices, DEX pools, safety and large trades |
+| `/token/:mint` | Chart, DEX estimate, DEX pools, safety and large trades |
 | [`/whales`](https://solchrome.vercel.app/whales) | Trades of $100,000 or more, grouped by wallet |
 | `/wallet/:address` | What a wallet holds, and what it recently gained and lost |
 | [`/scanner`](https://solchrome.vercel.app/scanner) | Token safety check |
@@ -263,7 +263,7 @@ What each secret allows if leaked, and what isn't defended: [THREAT_MODEL.md](so
 ## Tech stack
 
 - **App:** Next.js 15 · React 19 · TypeScript · Tailwind CSS
-- **Data:** CoinGecko · GeckoTerminal · Jupiter · DexScreener · RugCheck · Helius · 11 public exchange APIs
+- **Data:** CoinGecko · GeckoTerminal · Jupiter · DexScreener · RugCheck · Helius
 - **Storage and alerts:** Supabase · Telegram
 - **Tests and CI:** node:test · Playwright · ESLint · GitHub Actions
 - **Hosting:** Vercel
@@ -304,10 +304,9 @@ npm run dev             # http://localhost:3000
 | --- | --- |
 | `COINGECKO_PRO_API_KEY` or `COINGECKO_DEMO_API_KEY` | Tokens, pools, trending and whales. Whales need a plan with the pool megafilter |
 | `HELIUS_API_KEY` | Wallet history (optional) |
-| `JUPITER_API_KEY` | Higher Jupiter limits (optional) |
-| `SOLCHROME_CEX_TAKER_FEE_BPS` | Default trading fee. `10` means 0.10% per side |
+| `JUPITER_API_KEY` | Higher Jupiter limits (recommended: each estimate takes up to nine quotes) |
+| `SOLCHROME_NETWORK_COST_USD` | Default network fees for both swaps. `0.05` if blank |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Chat |
-| `BINANCE_API_KEY`, `BINANCE_API_SECRET` | Binance network check. Read-only, never trading or withdrawal rights |
 
 Run every check CI runs. Browser tests use your installed Chrome:
 
@@ -349,7 +348,7 @@ npm run lint && npm run typecheck && npm test && npm run build && npm run test:e
 | --- | --- |
 | Turn on Telegram alerts and chat sign-in | Both are built and waiting on settings |
 | Professional review of the legal pages | They are drafts |
-| Withdrawal fees and deposit status per exchange | The largest cost estimates still leave out |
+| Simulate both swaps as one transaction | Prices moving between the swaps is the largest risk estimates leave out |
 
 ---
 
@@ -357,7 +356,7 @@ npm run lint && npm run typecheck && npm test && npm run build && npm run test:e
 
 AI-assisted: the current version's code, tests and docs were written with Claude Code (Anthropic) under the contributors' direction, building on the project's earlier app.
 
-Data from CoinGecko, GeckoTerminal, DexScreener, Jupiter, RugCheck, Helius and the listed exchanges. Research software, not financial advice.
+Data from CoinGecko, GeckoTerminal, DexScreener, Jupiter, RugCheck and Helius. Research software, not financial advice.
 
 ## License
 

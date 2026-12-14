@@ -1,13 +1,15 @@
 # SolChrome
 
-Read-only Solana market research: prices, arbitrage estimates, large trades, token risk.
+Solana market research with optional in-wallet trading: prices, DEX-to-DEX arbitrage estimates, large trades, token risk.
 
 ## Rules that must hold
-- Never show an estimate built from stale data. Order books and quotes are not cached.
-- Never compare a token with a different token: match exchange listings by CoinGecko coin ID.
+- Arbitrage compares Solana decentralized exchanges only. No centralized exchange data or keys.
+- Never show an estimate built from stale data. Quotes are not cached.
+- Never compare a token with a different token: match by mint address, never by ticker.
 - Missing data is never shown as safe or as zero.
-- Wallet connection is view only: read the public address and nothing else. Never request a signature, message or transaction.
-- The app does not hold funds or place trades.
+- Connecting a wallet reads its public address. The only signature ever requested is a trade the visitor started with “Make this trade”. Never request a message signature.
+- A trade is one transaction: the buy and the sell both happen or neither does, and the chain must enforce that the sale covers the purchase, network cost and minimum profit. Never split it.
+- The server holds no keys and sends nothing. The app never holds funds or trades on its own.
 - A wallet value counts only tokens whose pools could absorb the holding.
 - Do not read or print `.env*` values.
 

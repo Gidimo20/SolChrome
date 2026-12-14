@@ -8,7 +8,7 @@ import Sparkline from './Sparkline';
 import { useOverview } from '@/hooks/useOverview';
 import { usePolling } from '@/hooks/usePolling';
 import { useWhales } from '@/hooks/useWhales';
-import { bestEstimate, fetchAssetMarkets, type Estimate } from '@/lib/estimates';
+import { fetchAssetMarkets, type Estimate } from '@/lib/estimates';
 import { compactUsd, money, percent, usd } from '@/lib/format';
 import { NATIVE_SOL } from '@/lib/wallet';
 
@@ -25,9 +25,9 @@ export function Ticker() {
 }
 
 const choices = [
-  { symbol: 'SOL', coinId: 'solana', mint: NATIVE_SOL },
-  { symbol: 'JUP', coinId: 'jupiter-exchange-solana', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
-  { symbol: 'BONK', coinId: 'bonk', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
+  { symbol: 'SOL', mint: NATIVE_SOL },
+  { symbol: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
+  { symbol: 'BONK', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
 ];
 
 export function HeroEstimate() {
@@ -37,8 +37,8 @@ export function HeroEstimate() {
   const [failed, setFailed] = useState(false);
   usePolling(async current => {
     try {
-      const data = await fetchAssetMarkets(token.coinId, token.mint, size, undefined, 10);
-      if (current()) { setResult({ estimate: bestEstimate(data), at: new Date().toLocaleTimeString() }); setFailed(false); }
+      const data = await fetchAssetMarkets(token.mint, size);
+      if (current()) { setResult({ estimate: data.estimate || null, at: new Date().toLocaleTimeString() }); setFailed(false); }
     } catch { if (current()) { setResult(null); setFailed(true); } }
   }, 60_000, token.mint + size);
   const change = (next: () => void) => { setResult(null); setFailed(false); next(); };
@@ -49,13 +49,13 @@ export function HeroEstimate() {
     <div className="choice" role="group" aria-label="Trade size">{[100, 1000, 10000].map(value => <button type="button" key={value} className={'btn sm' + (size === value ? ' active' : '')} aria-pressed={size === value} onClick={() => size !== value && change(() => setSize(value))}>${value.toLocaleString('en-US')}</button>)}</div>
     <div className="hero-result">{estimate ? <>
       <dl>
-        <div><dt>Buy on</dt><dd>{estimate.buy}</dd></div><div><dt>Sell on</dt><dd>{estimate.sell}</dd></div>
-        <div><dt>Before fees</dt><dd>{money(estimate.gross)}</dd></div>
-        {estimate.net !== null && <div><dt>Trading fees</dt><dd>{money(estimate.net - estimate.gross)}</dd></div>}
-        <div className="total"><dt>{estimate.net === null ? 'Before fees' : 'Estimated result'}</dt><dd className={(estimate.net ?? estimate.gross) > 0 ? 'up' : 'down'}>{money(estimate.net ?? estimate.gross)}</dd></div>
+        <div><dt>Buy on</dt><dd>{estimate.buyVenue}</dd></div><div><dt>Sell on</dt><dd>{estimate.sellVenue}</dd></div>
+        <div><dt>After pool fees and price impact</dt><dd>{money(estimate.grossProfitUsd)}</dd></div>
+        <div><dt>Network fees</dt><dd>{money(-estimate.networkCostUsd)}</dd></div>
+        <div className="total"><dt>Estimated result</dt><dd className={estimate.estimatedNetProfitUsd > 0 ? 'up' : 'down'}>{money(estimate.estimatedNetProfitUsd)}</dd></div>
       </dl>
-      <p className="small muted">Best route found across the order books we could read. Withdrawal and network costs come on top.</p>
-    </> : <p className="muted">{failed ? 'Prices could not be read just now. Open the app to try another token.' : result ? 'No route could be compared right now.' : 'Reading live order books…'}</p>}</div>
+      <p className="small muted">Best route found across the Solana DEXs quoted. A snapshot: prices can move before you trade.</p>
+    </> : <p className="muted">{failed ? 'Prices could not be read just now. Open the app to try another token.' : result ? 'No route could be compared right now.' : 'Getting live DEX quotes…'}</p>}</div>
     <Link className="btn" href={'/token/' + token.mint}>See the full {token.symbol} comparison</Link>
   </section>;
 }

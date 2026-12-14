@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logError } from '@/lib/logger';
 import { isSolanaAddress } from '@/lib/solana';
+import { getDexPools } from '@/lib/dex-pools';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,12 +59,24 @@ async function getDexScreenerMarkets(mint: string) {
   return [...byVenue.values()].sort((a, b) => b.liquidityUsd - a.liquidityUsd);
 }
 
+async function getCoinGeckoMarkets(mint: string) {
+  return (await getDexPools(mint)).map(pool => {
+    const [baseSymbol = 'TOKEN', quoteSymbol = '—'] = pool.pair.split('/');
+    return {
+      dex: pool.exchange, pairAddress: pool.poolUrl.split('/').pop()!, url: pool.poolUrl, priceUsd: pool.priceUsd,
+      liquidityUsd: pool.liquidityUsd, volume24hUsd: pool.volume24hUsd, baseSymbol, quoteSymbol, pairCreatedAt: null,
+    };
+  });
+}
+
 export async function GET(request: NextRequest) {
   const mint = new URL(request.url).searchParams.get('mint') || 'So11111111111111111111111111111111111111112';
   if (!isSolanaAddress(mint)) return NextResponse.json({ error: 'Enter a valid Solana token mint address.' }, { status: 400 });
   try {
-    const markets = await getDexScreenerMarkets(mint);
-    const source = 'DexScreener pair index';
+    // CoinGecko first; DexScreener keeps the table working if it is down or has no pools.
+    const indexed = await getCoinGeckoMarkets(mint).catch(error => { logError('markets-coingecko', error, { mint }); return []; });
+    const markets = indexed.length ? indexed : await getDexScreenerMarkets(mint);
+    const source = indexed.length ? 'CoinGecko' : 'DexScreener';
     return NextResponse.json({
       mint, source, fetchedAt: new Date().toISOString(), markets, spread: makeSpread(markets),
       methodology: 'One highest-liquidity pool per DEX is compared. A displayed spread is indicative spot pricing only, not an executable arbitrage or net profit. It excludes pool fees, slippage, price impact, priority fees, network costs and routing constraints.',

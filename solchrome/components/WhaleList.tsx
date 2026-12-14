@@ -50,6 +50,6 @@ export default function WhaleList({ mint }: { mint?: string }) {
           <td data-label="Latest" className="small"><a href={'https://solscan.io/tx/' + alert.signature} target="_blank" rel="noreferrer">{alert.timestamp ? new Date(alert.timestamp).toLocaleString() : 'Recent'} ↗</a></td>
         </tr>)}
       </tbody></table>}
-    {data?.coverage && <p className="note">{data.coverage} Wallet labels do not prove who owns a wallet.</p>}
+    {data?.coverage && <p className="note">{data.coverage} Tags describe a wallet’s size and recent trades in these pools. Neither tags nor names prove who owns it.</p>}
   </section>;
 }

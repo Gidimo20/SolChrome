@@ -31,7 +31,6 @@ export async function GET() {
     timestamp: new Date().toISOString(),
     providers: {
       coinGecko: coinGecko.plan,
-      binanceNetworkVerification: Boolean(process.env.BINANCE_API_KEY && process.env.BINANCE_API_SECRET),
       helius: Boolean(process.env.HELIUS_API_KEY),
       jupiterRouteQuotes: process.env.JUPITER_API_KEY ? 'configured' : 'public',
       dexScreener: 'public',

@@ -16,7 +16,7 @@ export default function SiteFooter() {
       <div className="foot-about"><Brand /><p>Solana prices, large trades and token risks, with the costs stated.</p></div>
       {columns.map(([title, links]) => <nav key={title} aria-label={title}><h2>{title}</h2><ul>{links.map(link => <li key={link[0]}>{item(link)}</li>)}</ul></nav>)}
     </div>
-    <p className="foot-risk">SolChrome is research software, not financial advice. Estimates can be wrong or out of date by the time you act, and crypto can lose all its value. SolChrome never holds funds, places trades or asks a wallet to sign.</p>
+    <p className="foot-risk">SolChrome is research software, not financial advice. Estimates can be wrong or out of date by the time you act, and crypto can lose all its value. SolChrome never holds funds or trades on its own.</p>
     <div className="foot-end"><span>© 2026 SolChrome contributors</span><span>Open source, MIT license</span></div>
   </footer>;
 }

@@ -6,12 +6,13 @@ import NumberField from './NumberField';
 import { usePolling } from '@/hooks/usePolling';
 import { decideAlert } from '@/lib/alerts';
 import { notify } from '@/lib/notify';
-import { bestEstimate, fetchAssetMarkets, type Estimate } from '@/lib/estimates';
+import { DEFAULT_NETWORK_COST_USD } from '@/lib/arbitrage';
+import { fetchAssetMarkets, type Estimate } from '@/lib/estimates';
 import { shortAddress, money, usd } from '@/lib/format';
 
-export type Watched = { mint: string; name: string; symbol: string; coinId: string };
+export type Watched = { mint: string; name: string; symbol: string };
 type Result = { estimate: Estimate | null; status: string; checkedAt: string };
-type Settings = { size: number; minimum: number; seconds: number; fee: number };
+type Settings = { size: number; minimum: number; seconds: number; cost: number };
 type State = {
   assets: Watched[]; results: Record<string, Result>; settings: Settings; alerts: boolean; message: string;
   toggle: (asset: Watched) => void; setSettings: (settings: Settings) => void; enableAlerts: () => void;
@@ -19,7 +20,7 @@ type State = {
 const Context = createContext<State | null>(null);
 const STORE = 'solchrome-watchlist';
 const ABOVE = 'Above your threshold';
-const LIMITS = { size: [10, 100000], minimum: [0, 100000], fee: [0, 1000], seconds: [60, 300] } as const;
+const LIMITS = { size: [10, 100000], minimum: [0, 100000], cost: [0, 100], seconds: [60, 300] } as const;
 
 // Saved settings can come from an older version, so anything out of range falls back to the default.
 function cleanSettings(saved: Partial<Settings>, defaults: Settings): Settings {
@@ -40,7 +41,7 @@ export function useWatchlist() {
 // Lives in the app layout, so scans and alerts continue while you move between pages.
 export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   const [assets, setAssets] = useState<Watched[]>([]);
-  const [settings, setSettings] = useState<Settings>({ size: 1000, minimum: 1, seconds: 120, fee: 10 });
+  const [settings, setSettings] = useState<Settings>({ size: 1000, minimum: 1, seconds: 120, cost: DEFAULT_NETWORK_COST_USD });
   const [results, setResults] = useState<Record<string, Result>>({});
   const [alerts, setAlerts] = useState(false);
   const [message, setMessage] = useState('');
@@ -65,19 +66,19 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     for (const asset of assets) {
       let result: Result;
       try {
-        const data = await fetchAssetMarkets(asset.coinId, asset.mint, settings.size, undefined, settings.fee);
+        const data = await fetchAssetMarkets(asset.mint, settings.size, settings.cost);
         if (!current()) return;
-        const estimate = bestEstimate(data);
-        const qualifies = Boolean(estimate && estimate.net !== null && estimate.net >= settings.minimum);
+        const estimate = data.estimate || null;
+        const qualifies = Boolean(estimate && estimate.estimatedNetProfitUsd >= settings.minimum);
         if (alerts) {
-          const decision = decideAlert(Boolean(above.current[asset.mint]), estimate?.net, settings.minimum);
+          const decision = decideAlert(Boolean(above.current[asset.mint]), estimate?.estimatedNetProfitUsd, settings.minimum);
           above.current[asset.mint] = decision.above;
-          if (decision.send && !await notify('SolChrome: ' + asset.symbol, 'Estimated net ' + money(estimate!.net!) + ' on ' + usd(settings.size))) {
+          if (decision.send && !await notify('SolChrome: ' + asset.symbol, 'Estimated net ' + money(estimate!.estimatedNetProfitUsd) + ' on ' + usd(settings.size))) {
             setMessage('This browser blocked an alert. Keep this page open to watch for results.');
           }
         }
         result = { estimate, checkedAt: new Date().toISOString(), status: qualifies ? ABOVE
-          : !estimate ? (data.warnings?.[0] || 'No estimate') : estimate.net === null ? 'Fees not set, so net is unknown' : 'Below your threshold' };
+          : !estimate ? (data.warnings?.[0] || 'No estimate') : 'Below your threshold' };
       } catch (error) {
         result = { estimate: null, checkedAt: new Date().toISOString(), status: error instanceof Error ? error.message : 'Scan failed' };
       }
@@ -137,7 +138,7 @@ function TelegramAlerts() {
     try {
       const response = await fetch('/api/alerts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assets, size: settings.size, minimum: settings.minimum, fee: settings.fee }),
+        body: JSON.stringify({ assets, size: settings.size, minimum: settings.minimum, cost: settings.cost }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -156,7 +157,7 @@ function TelegramAlerts() {
 
 export function WatchlistPanel() {
   const { assets, results, settings, alerts, message, toggle, setSettings, enableAlerts } = useWatchlist();
-  const field = (label: string, key: 'size' | 'minimum' | 'fee') =>
+  const field = (label: string, key: 'size' | 'minimum' | 'cost') =>
     <NumberField label={label} value={settings[key]} min={LIMITS[key][0]} max={LIMITS[key][1]} onCommit={value => setSettings({ ...settings, [key]: value })} />;
   return <section className="panel">
     <div className="panel-head">
@@ -164,8 +165,8 @@ export function WatchlistPanel() {
       <button type="button" className="btn sm" onClick={enableAlerts} disabled={alerts}>{alerts ? 'Alerts on' : 'Enable alerts'}</button>
     </div>
     <div className="fields">
-      {field('Trade size (USD)', 'size')}
-      {field('Fee per side (bps, 10 = 0.10%)', 'fee')}
+      {field('Trade size (USDC)', 'size')}
+      {field('Network fees for both swaps (USD)', 'cost')}
       {field('Alert when net profit is at least (USD)', 'minimum')}
       <label>Scan every<select value={settings.seconds} onChange={event => setSettings({ ...settings, seconds: Number(event.target.value) })}>
         <option value={60}>1 minute</option><option value={120}>2 minutes</option><option value={300}>5 minutes</option>
@@ -180,13 +181,13 @@ export function WatchlistPanel() {
           const estimate = result?.estimate;
           return <tr key={asset.mint}>
             <td className="lead"><Link className="asset" href={'/token/' + asset.mint}><span className="avatar">{asset.symbol.slice(0, 2)}</span><span><strong>{asset.symbol}</strong><small>{shortAddress(asset.mint)}</small></span></Link></td>
-            <td data-label="Route">{estimate ? estimate.buy + ' → ' + estimate.sell : '—'}</td>
-            <td data-label="Result" className="num">{estimate ? (estimate.net === null ? money(estimate.gross) + ' gross' : money(estimate.net) + ' net') : '—'}</td>
+            <td data-label="Route">{estimate ? estimate.buyVenue + ' → ' + estimate.sellVenue : '—'}</td>
+            <td data-label="Result" className="num">{estimate ? money(estimate.estimatedNetProfitUsd) + ' net' : '—'}</td>
             <td data-label="Status" className="small muted">{result ? result.status + ' · ' + new Date(result.checkedAt).toLocaleTimeString() : 'Scanning…'}</td>
             <td className="num"><button type="button" className="btn sm" onClick={() => toggle(asset)}>Remove</button></td>
           </tr>;
         })}
       </tbody></table>}
-    <p className="note">Estimates leave out transfer and withdrawal costs and deposit availability. No trades are placed.</p>
+    <p className="note">Estimates are two separate DEX quotes, not an executed trade. No trades are placed.</p>
   </section>;
 }

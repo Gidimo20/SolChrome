@@ -13,6 +13,7 @@
     "live:telegram-webhook": "node scripts/telegram-webhook.mjs"
   },
   "dependencies": {
+    "@solana/web3.js": "^1.99.0",
     "next": "^15.3.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

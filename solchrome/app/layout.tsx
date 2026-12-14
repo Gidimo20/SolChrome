@@ -3,7 +3,7 @@ import './globals.css';
 import { WalletProvider } from '@/components/Wallet';
 
 const title = 'SolChrome — Solana market intelligence';
-const description = 'Compare Solana prices across DEXs and exchanges, follow large trades and check token risks. Research only, no trading.';
+const description = 'Compare prices across Solana DEXs, follow large trades and check token risks. Trades only when you approve them in your wallet.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://solchrome.vercel.app'),

@@ -37,7 +37,7 @@ export default function Holdings({ address }: { address: string }) {
             <td className="lead"><Link className="asset" href={'/token/' + item.mint} prefetch={false}><TokenIcon token={item} /><span><strong>{item.symbol || item.name}</strong><small>{item.symbol ? item.name + ' · ' : ''}{shortAddress(item.mint)}</small></span></Link></td>
             <td data-label="Amount" className="num">{quantity(item.amount)}</td>
             <td data-label="Value" className="num">{item.thin ? <span className="tag warn" title="The pool behind this price is too small to trust">price not trusted</span> : item.valueUsd === null ? <span className="muted">No price</span> : usd(item.valueUsd)}</td>
-            <td className="num">{item.coinId && !item.thin && <WatchButton asset={{ mint: item.mint, name: item.name, symbol: item.symbol, coinId: item.coinId }} />}</td>
+            <td className="num">{!item.thin && <WatchButton asset={{ mint: item.mint, name: item.name, symbol: item.symbol }} />}</td>
           </tr>)}
         </tbody></table>}
       {!all && data.holdings.length > 10 && <button type="button" className="btn" style={{ marginTop: 12 }} onClick={() => setAll(true)}>Show {data.holdings.length - 10} more</button>}

@@ -5,7 +5,7 @@ export const metadata = { title: 'Arbitrage' };
 
 export default function Page() {
   return <>
-    <div className="page-head"><h1>Arbitrage</h1><p>Compare venues and watch the tokens you care about. Estimates only, no trading.</p></div>
+    <div className="page-head"><h1>Arbitrage</h1><p>Compare Solana DEXs and watch the tokens you care about. Open a token to trade a route from your own wallet.</p></div>
     <div className="stack"><WatchlistPanel /><Radar /></div>
   </>;
 }
