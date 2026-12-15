@@ -36,7 +36,7 @@ textarea{resize:vertical}
 .sidebar{position:fixed;inset:0 auto 0 0;width:228px;display:flex;flex-direction:column;gap:4px;padding:22px 14px;background:var(--side);border-right:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font:700 20px var(--head);color:var(--text);margin-bottom:22px}
 .brand:hover{text-decoration:none}
-.brand-mark{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--accent-ink)}
+.brand-mark{flex:none;width:36px;height:36px}
 .brand em{font-style:normal;color:var(--accent)}
 .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);font-weight:500}
 .nav-item:hover{background:var(--raised);text-decoration:none}
@@ -251,7 +251,7 @@ details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointe
 
 /* Colour and depth */
 body{background:radial-gradient(900px 520px at 8% -8%,color-mix(in srgb,var(--violet) 20%,transparent),transparent 70%),radial-gradient(800px 480px at 100% 0,color-mix(in srgb,var(--teal) 14%,transparent),transparent 70%),var(--bg);background-repeat:no-repeat;background-color:var(--bg);min-height:100vh}
-.brand-mark{background:var(--brand);color:#fff;box-shadow:0 6px 18px -6px var(--violet)}
+.brand-mark{border-radius:11px;box-shadow:0 6px 18px -6px var(--violet)}
 .brand em,.hero h1 em,.page-head h1{background:var(--shine);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero h1 em,.page-head h1{width:fit-content;max-width:100%}
 .btn{border-radius:10px;transition:border-color .15s,box-shadow .15s,filter .15s}
