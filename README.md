@@ -20,6 +20,15 @@ Decentralized exchanges only. Real swap quotes. Missing data never shown as good
 
 ![SolChrome comparing Solana DEX prices for a token and showing the estimated result after fees](solchrome/public/screenshot-dark.png)
 
+<details>
+<summary><b>More screenshots</b></summary>
+
+| Light theme | Phone, dark | Phone, light |
+| --- | --- | --- |
+| <img src="solchrome/public/screenshot-light.png" alt="SolChrome in the light theme" width="360" /> | <img src="solchrome/public/screenshot-dark-phone.png" alt="SolChrome on a phone, dark theme" width="180" /> | <img src="solchrome/public/screenshot-light-phone.png" alt="SolChrome on a phone, light theme" width="180" /> |
+
+</details>
+
 ---
 
 ## The problem
@@ -86,7 +95,9 @@ curl -s "https://solchrome.vercel.app/api/asset-markets?mint=JUPyiwrYJFskUPiHa7h
 ## Contents
 
 - [Seen on live data](#seen-on-live-data)
-- [What CoinGecko powers](#what-coingecko-powers)
+- [How the CoinGecko API is used](#how-the-coingecko-api-is-used)
+- [How Solana is used](#how-solana-is-used)
+- [Built from 1 December onwards](#built-from-1-december-onwards)
 - [Data sources in use](#data-sources-in-use)
 - [How an estimate works](#how-an-estimate-works)
 - [Architecture](#architecture)
@@ -123,9 +134,11 @@ selling the same tokens in nearly equal amounts. All were marked as two-way and 
 
 ---
 
-## What CoinGecko powers
+## How the CoinGecko API is used
 
 CoinGecko is how SolChrome finds tokens, sees gaps and describes the market. Jupiter supplies the swap quotes that test those gaps.
+The calls are in [`lib/coingecko.ts`](solchrome/lib/coingecko.ts) and run on the server, so the key never reaches the browser.
+CoinGecko data is credited as "Market data by CoinGecko" in the footer and on the app pages.
 
 | On screen | CoinGecko API endpoint |
 | --- | --- |
@@ -136,6 +149,30 @@ CoinGecko is how SolChrome finds tokens, sees gaps and describes the market. Jup
 | Token page, wallet values | `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/multi/{mints}` |
 | Price charts, SOL price | `/coins/{id}/market_chart`, `/simple/price` |
 | Markets, overview, search | `/coins/markets`, `/coins/list`, `/search`, `/onchain/search/pools`, `/rwas/*` |
+
+---
+
+## How Solana is used
+
+- **Solana DEX data.** Pools, prices and trades for Solana tokens, always matched by mint address.
+- **Real swap routes.** Jupiter quotes limited to one DEX at a time (Raydium, Orca, Meteora and others) test whether a gap can be traded at your size.
+- **Trades from your wallet.** "Make this trade" builds both swaps as one Solana transaction. The chain cancels both unless the sale covers the purchase, network fees and your minimum profit. You approve it in your own wallet.
+- **On-chain reads.** Solana RPC gives wallet balances and token facts: mint and freeze authority, and how much the largest accounts hold. Helius adds wallet history.
+- **No custody.** The server holds no keys and sends nothing.
+
+---
+
+## Built from 1 December onwards
+
+The repository history starts on 5 December 2026, so everything here was built in this window:
+
+- A Solana-only focus: DEX-to-DEX comparison, with centralized exchange feeds removed
+- Quote-based arbitrage estimates that include fees and price impact at the visitor's trade size
+- One-transaction trading from the wallet that cancels itself if it would not pay
+- The **Reality check** scoreboard: how many gaps in CoinGecko's pool prices a real route could still profit from
+- Large-trade feed that tells two-way wallets apart, a token safety scanner and view-only wallet pages
+- Browser and Telegram alerts, community chat with email sign-in, and a status page
+- 124 automated tests and CI
 
 ---
 
@@ -315,7 +352,7 @@ Needs Node.js 20.9 or later.
 ```bash
 git clone https://github.com/Gidimo20/SolChrome && cd SolChrome/solchrome
 npm ci
-cp .env.example .env    # add your keys
+cp .env.example .env.local    # add your keys
 npm run dev             # http://localhost:3000
 ```
 
