@@ -4,9 +4,9 @@
 
 # SolChrome
 
-**Solana DEX market research that shows you the spread, and what it would really cost you.**
+**Solana market intelligence that shows you the market, and what acting on it would really cost.**
 
-Decentralized exchanges only. Real swap quotes. Missing data never shown as good news.
+Prices, markets, token safety, whales, wallets, alerts and chat, powered by the CoinGecko API. Decentralized exchanges only. Missing data never shown as good news.
 
 [![CI](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml/badge.svg?branch=main)](https://github.com/Gidimo20/SolChrome/actions/workflows/solchrome-ci.yml)
 [![Tests](https://img.shields.io/badge/tests-124%20passing-22C55E?style=flat)](#tested-not-claimed)
@@ -18,7 +18,7 @@ Decentralized exchanges only. Real swap quotes. Missing data never shown as good
 
 </div>
 
-![SolChrome comparing Solana DEX prices for a token and showing the estimated result after fees](solchrome/public/screenshot-dark.png)
+![SolChrome showing a Solana token with its price chart, DEX pools and the estimated result after fees](solchrome/public/screenshot-dark.png)
 
 <details>
 <summary><b>More screenshots</b></summary>
@@ -31,6 +31,17 @@ Decentralized exchanges only. Real swap quotes. Missing data never shown as good
 
 ---
 
+## What SolChrome is
+
+SolChrome is one app for researching the Solana market:
+
+- **Overview and Markets:** the SOL chart, live feed, heatmap, top and trending tokens, and search across Solana tokens and tokenized stocks, ETFs and commodities.
+- **Token pages:** price, volume, liquidity, DEX pools and a safety report.
+- **Scanner:** paste any mint address for a safety check.
+- **Whales and Wallets:** large trades grouped by wallet, and view-only wallet pages.
+- **Arbitrage:** a watchlist, alerts and an honest cost estimate for a DEX-to-DEX gap, with a Reality check scoreboard.
+- **Community:** a public market chat.
+
 ## The problem
 
 A token can show a different price on every Solana DEX and pool, and the gap looks like
@@ -40,9 +51,9 @@ fake pool, or a different token with the same ticker.
 
 Most dashboards show the gap and stop there.
 
-## What SolChrome does
+## The cost estimate
 
-For the trade size you choose, it gets a real quote to buy on one Solana DEX and another to
+The estimate is the feature that sets SolChrome apart. For the trade size you choose, it gets a real quote to buy on one Solana DEX and another to
 sell on a different one, subtracts network fees and shows what is left, even when the answer is a loss:
 
 ```text
@@ -69,7 +80,7 @@ left out:     price moves between the swaps, failed transactions, MEV, rent, tax
 
 **Live: [solchrome.vercel.app](https://solchrome.vercel.app)**. No account or wallet needed.
 
-1. Open **[Markets](https://solchrome.vercel.app/markets)** and search for a token, such as `JUP`.
+1. Look around the **[overview](https://solchrome.vercel.app/app)**, then open **[Markets](https://solchrome.vercel.app/markets)** and search for a token, such as `JUP`.
 2. On its page, read **DEX arbitrage estimate**: where to buy, where to sell, and the net result on $1,000.
 3. Change the trade size to `50000` and press **Recalculate** to see price impact eat into the result.
 4. Scroll to **Token safety** for mint and freeze authority and how much the largest accounts hold.
@@ -138,7 +149,7 @@ selling the same tokens in nearly equal amounts. All were marked as two-way and 
 
 CoinGecko is how SolChrome finds tokens, sees gaps and describes the market. Jupiter supplies the swap quotes that test those gaps.
 The calls are in [`lib/coingecko.ts`](solchrome/lib/coingecko.ts) and run on the server, so the key never reaches the browser.
-CoinGecko data is credited as "Market data by CoinGecko" in the footer and on the app pages.
+CoinGecko data is credited with "Powered by CoinGecko API" and "On-chain data provided by GeckoTerminal" under the data on each page.
 
 | On screen | CoinGecko API endpoint |
 | --- | --- |
@@ -166,6 +177,7 @@ CoinGecko data is credited as "Market data by CoinGecko" in the footer and on th
 
 The repository history starts on 5 December 2026, so everything here was built in this window:
 
+- A full Solana market app: overview, markets, token pages, scanner, whales, wallets, alerts and chat
 - A Solana-only focus: DEX-to-DEX comparison, with centralized exchange feeds removed
 - Quote-based arbitrage estimates that include fees and price impact at the visitor's trade size
 - One-transaction trading from the wallet that cancels itself if it would not pay
