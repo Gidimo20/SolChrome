@@ -14,7 +14,7 @@ Prices, markets, token safety, whales, wallets, alerts and chat, powered by the 
 [![Live](https://img.shields.io/badge/live-solchrome.vercel.app-000000?style=flat)](https://solchrome.vercel.app)
 [![Non-custodial](https://img.shields.io/badge/wallet-you%20approve%20every%20trade-2F6D16?style=flat)](#trust-model)
 
-**[Live app](https://solchrome.vercel.app/app)** · **[Docs](https://solchrome.vercel.app/docs)** · **[Try it in 90 seconds](#try-it-in-90-seconds)** · **[How an estimate works](#how-an-estimate-works)** · **[Limitations](solchrome/docs/LIMITATIONS.md)**
+**[Demo video](https://x.com/FatherDg/status/2132898863052640400)** · **[Live app](https://solchrome.vercel.app/app)** · **[Docs](https://solchrome.vercel.app/docs)** · **[Try it in 90 seconds](#try-it-in-90-seconds)** · **[How an estimate works](#how-an-estimate-works)** · **[Limitations](solchrome/docs/LIMITATIONS.md)**
 
 </div>
 
