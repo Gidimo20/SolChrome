@@ -60,7 +60,7 @@ function Heatmap({ tokens, tall, shape }: { tokens: TopToken[]; tall: number; sh
     const change = item.change24hPct, strength = Math.min(Math.abs(change ?? 0) / 10, 1) * 40;
     return <Link key={item.mint} href={'/token/' + item.mint} prefetch={false} className={'heat-tile' + (width < (tall > 60 ? 17 : 9) || height < 8 ? ' tiny' : '')} title={item.name + ': ' + usd(item.priceUsd) + ', ' + percent(change) + ' in 24h, ' + compactUsd(item.volume24hUsd) + ' traded'}
       style={{ left: x + '%', top: y / tall * 100 + '%', width: width + '%', height: height / tall * 100 + '%' }}>
-      <span style={{ background: `color-mix(in srgb, var(${(change ?? 0) >= 0 ? '--up' : '--down'}) ${strength}%, var(--raised))` }}><strong>{item.symbol}</strong><small>{percent(change, 1)}</small></span></Link>;
+      <span style={{ background: `color-mix(in srgb, var(${(change ?? 0) >= 0 ? '--accent' : '--down'}) ${strength}%, var(--raised))` }}><strong>{item.symbol}</strong><small>{percent(change, 1)}</small></span></Link>;
   })}</div>;
 }
 

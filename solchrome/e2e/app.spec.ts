@@ -277,13 +277,13 @@ test('a like shows at once, stays after a reload, and can be undone', async ({ p
 });
 
 test('quick presses end on the last choice', async ({ page }) => {
-  const sent = await fakeChat(page, { delayMs: 1500 });
+  const sent = await fakeChat(page, { delayMs: 400 });
   await page.getByRole('button', { name: /^Like/ }).click();
   await page.getByRole('button', { name: /^Dislike/ }).click();
   await page.getByRole('button', { name: /^Like/ }).click();
   await page.getByRole('button', { name: /^Dislike/ }).click();
   await expect.poll(() => sent.at(-1)).toBe('dislike');
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(900);
   await expect(page.getByRole('button', { name: 'Dislike 2', pressed: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Like 2', pressed: false })).toBeVisible();
   expect(sent).toEqual(['like', 'dislike']);

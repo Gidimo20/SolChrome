@@ -49,15 +49,12 @@ export default function ArbitragePanel({ mint }: { mint: string }) {
     {error && <p className="error">{error}</p>}
     {!data && !error && <div className="empty">Getting DEX quotes…</div>}
     {data && <>
-      {estimate && <div className="route-card">
-        <div className="route-flow">
-          <div className="route-leg"><span>Buy on</span><strong>{estimate.buyVenue}</strong></div>
-          <b className="route-arrow" aria-hidden="true">→</b>
-          <div className="route-leg sell"><span>Sell on</span><strong>{estimate.sellVenue}</strong></div>
-        </div>
-        <div className="route-result">
+      {estimate && <div className="stats" style={{ marginTop: 14 }}>
+        <div className="stat">
+          <span className="muted small">Best DEX route</span>
           <strong className={estimate.estimatedNetProfitUsd > 0 ? 'up' : 'down'}>{money(estimate.estimatedNetProfitUsd) + ' net'}</strong>
-          <span className="small muted">Before network fees {money(estimate.grossProfitUsd)} ({percent(estimate.grossProfitPct, 3)}) on {usd(estimate.tradeSizeUsd)}</span>
+          <div className="small">Buy on {estimate.buyVenue}<br />Sell on {estimate.sellVenue}</div>
+          <div className="small muted">Before network fees {money(estimate.grossProfitUsd)} ({percent(estimate.grossProfitPct, 3)}) on {usd(estimate.tradeSizeUsd)}</div>
         </div>
       </div>}
       {estimate && <TradeButton mint={mint} estimate={estimate} />}

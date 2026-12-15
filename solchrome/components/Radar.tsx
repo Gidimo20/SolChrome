@@ -77,7 +77,7 @@ export default function Radar() {
           <td className="lead"><Link className="asset" href={'/token/' + asset.mint}><span className="avatar">{asset.symbol.slice(0, 2)}</span><span><strong>{asset.symbol}</strong><small>{asset.name} · {shortAddress(asset.mint)}</small></span></Link></td>
           <td data-label="24h volume" className="num">{compactUsd(asset.volume24hUsd)}</td>
           <td data-label="Route" className="small">{estimate ? <>{estimate.buyVenue} → {estimate.sellVenue}</> : <span className="muted">{note || 'No estimate'}</span>}</td>
-          <td data-label="Result" className={'num ' + (estimate ? (estimate.estimatedNetProfitUsd > 0 ? 'up' : 'down') : '')}>{estimate ? money(estimate.estimatedNetProfitUsd) + ' net' : '—'}</td>
+          <td data-label="Result" className={'num ' + (estimate && estimate.estimatedNetProfitUsd > 0 ? 'up' : '')}>{estimate ? money(estimate.estimatedNetProfitUsd) + ' net' : '—'}</td>
           <td data-label="Pool gap" className="num">{spread ? percent(spread.grossSpreadPct) : '—'}</td>
         </tr>)}
       </tbody></table>}
