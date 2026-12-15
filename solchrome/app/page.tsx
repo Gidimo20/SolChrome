@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Attribution from '@/components/Attribution';
 import Icon from '@/components/Icon';
 import { HeroEstimate, MarketPeek, Ticker, WhalePeek } from '@/components/Landing';
 import SiteFrame from '@/components/SiteFrame';
@@ -45,7 +46,7 @@ export default function Landing() {
         <div className="row"><Link className="btn primary" href="/app">Open the app</Link><Link className="btn" href="/docs">How estimates work</Link></div></div>
       <HeroEstimate />
     </section>
-    <section className="sources" aria-label="Data sources"><h2>Reads public data from</h2><ul>{sources.map(name => <li key={name}>{name}</li>)}</ul><p className="small muted">These are data sources, not partners or sponsors.</p></section>
+    <section className="sources" aria-label="Data sources"><h2>Reads public data from</h2><ul>{sources.map(name => <li key={name}>{name}</li>)}</ul><p className="small muted">These are data sources, not partners or sponsors.</p><Attribution /></section>
 
     <section className="section" id="costs"><div className="section-head"><h2>The gap you see is not what you keep</h2><p>A price gap between two DEX pools looks like free money. Here is an example of where it goes on a $1,000 trade.</p></div>
       <div className="panel costs"><span className="tag">Example numbers, not live</span>

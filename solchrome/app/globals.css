@@ -322,3 +322,5 @@ input:focus,select:focus,textarea:focus{border-color:var(--violet)}
 @media(max-width:600px){.route-flow{grid-template-columns:minmax(0,1fr)}.route-arrow{justify-self:center;transform:rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.btn,.bento .panel{transition:none}.bento .panel:hover{transform:none}}
 
+
+.attribution{margin:16px 0 0;font-size:12px;color:var(--muted)}.attribution a{color:inherit;text-decoration:underline;text-underline-offset:2px}
