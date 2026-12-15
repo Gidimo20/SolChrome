@@ -31,29 +31,30 @@ Prices, markets, token safety, whales, wallets, alerts and chat, powered by the 
 
 ---
 
-## What SolChrome is
+## The idea
 
-SolChrome is one app for researching the Solana market:
+A number on a screen is rarely the number you keep. A token can show a different price on every
+Solana DEX and the gap looks like free money, but price impact, fees and a stale or fake pool
+usually take it. Most dashboards show the number and stop there.
 
-- **Overview and Markets:** the SOL chart, live feed, heatmap, top and trending tokens, and search across Solana tokens and tokenized stocks, ETFs and commodities.
-- **Token pages:** price, volume, liquidity, DEX pools and a safety report.
-- **Scanner:** paste any mint address for a safety check.
-- **Whales and Wallets:** large trades grouped by wallet, and view-only wallet pages.
-- **Arbitrage:** a watchlist, alerts and an honest cost estimate for a DEX-to-DEX gap, with a Reality check scoreboard.
-- **Community:** a public market chat.
+**SolChrome shows the number, then what could be wrong with it.** That one idea runs through
+every page of the app, and missing data is never shown as good news:
 
-## The problem
-
-A token can show a different price on every Solana DEX and pool, and the gap looks like
-free money. Usually it isn't. The last traded price says nothing about how much you can
-actually buy there, fees apply on both sides, and some gaps come from a stale feed, a
-fake pool, or a different token with the same ticker.
-
-Most dashboards show the gap and stop there.
+| Page | The number | What could be wrong, and what SolChrome shows |
+| --- | --- | --- |
+| **Overview and Markets** | SOL chart, heatmap, top and trending tokens, search across tokens and tokenized stocks, ETFs and commodities | Coverage is limited to what CoinGecko indexes, and the page says so |
+| **Token page** | Price, volume, liquidity, DEX pools | A pool price says nothing about how much you can trade, so pools with little liquidity or volume are filtered out |
+| **Arbitrage** | A price gap between two DEXs | Fees and price impact at your trade size, shown as a net result even when it is a loss |
+| **Reality check** | How many gaps exist | How many a real route could still profit from after costs |
+| **Token safety and Scanner** | Mint and freeze authority, top holders | When RugCheck can't answer, only on-chain facts are shown, with a note on what wasn't checked |
+| **Whales** | Large trades, grouped by wallet | Wallets trading both ways are marked and hidden by default, and a quiet feed says so |
+| **Wallets** | What a wallet holds and its value | Tokens whose pools could not absorb the holding are left out of the value |
+| **Watchlist and alerts** | A threshold you set | One alert per crossing, so it doesn't nag |
+| **Community** | A public market chat | Names are not verified unless sign-in is on |
 
 ## The cost estimate
 
-The estimate is the feature that sets SolChrome apart. For the trade size you choose, it gets a real quote to buy on one Solana DEX and another to
+The cost estimate is the sharpest example of the idea. For the trade size you choose, it gets a real quote to buy on one Solana DEX and another to
 sell on a different one, subtracts network fees and shows what is left, even when the answer is a loss:
 
 ```text
@@ -105,6 +106,8 @@ curl -s "https://solchrome.vercel.app/api/asset-markets?mint=JUPyiwrYJFskUPiHa7h
 
 ## Contents
 
+- [The idea](#the-idea)
+- [The cost estimate](#the-cost-estimate)
 - [Seen on live data](#seen-on-live-data)
 - [How the CoinGecko API is used](#how-the-coingecko-api-is-used)
 - [How Solana is used](#how-solana-is-used)
@@ -128,7 +131,7 @@ curl -s "https://solchrome.vercel.app/api/asset-markets?mint=JUPyiwrYJFskUPiHa7h
 
 ## Seen on live data
 
-Measured on 2026-12-14 against live Jupiter quotes. Net results after $0.05 of network fees:
+The cost estimate on four well-known tokens. Measured on 2026-12-14 against live Jupiter quotes. Net results after $0.05 of network fees:
 
 | Token | Best result on $1,000 | Best result on $50,000 |
 | --- | --- | --- |
